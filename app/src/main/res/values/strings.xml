@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Team 27</string>
+    <item name="delete_button" type="id"/>
+</resources>

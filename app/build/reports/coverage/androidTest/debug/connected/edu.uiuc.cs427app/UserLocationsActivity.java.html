@@ -1,0 +1,337 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>UserLocationsActivity.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">edu.uiuc.cs427app</a> &gt; <span class="el_source">UserLocationsActivity.java</span></div><h1>UserLocationsActivity.java</h1><pre class="source lang-java linenums">package edu.uiuc.cs427app;
+
+import android.content.Intent;
+
+import android.content.SharedPreferences;
+import android.graphics.Color;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
+import android.os.Bundle;
+import android.util.Log;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.View;
+
+import android.widget.Button;
+import android.widget.Switch;
+import android.widget.Toast;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.constraintlayout.widget.ConstraintLayout;
+import androidx.core.content.ContextCompat;
+
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
+
+import java.util.Set;
+
+import edu.uiuc.cs427app.models.openweather.Location;
+import edu.uiuc.cs427app.service.AuthProvider;
+
+/**
+ * Activity that displays the current user's saved locations and allows the user to:
+ */
+<span class="fc" id="L37">public class UserLocationsActivity extends AppCompatActivity implements View.OnClickListener {</span>
+
+    private FirebaseAuth auth;
+
+    private Switch darkModeSwitch;
+    private ConstraintLayout mainLayout;
+    private SharedPreferences sharedPreferences;
+    private String currentUserEmail;
+    private static final String PREFS_NAME = &quot;DarkModePrefs&quot;;
+    private static final String DARK_MODE_KEY_PREFIX = &quot;darkMode_&quot;;
+    private FirebaseUser currentUser;
+    DatabaseManager dbManager;
+    LinearLayout container;
+
+    /**
+     * Initializes the activity by checking login status, loading saved locations,
+     * setting up UI elements, and applying user preferences (like dark mode).
+     *
+     * @param savedInstanceState If the activity is being re-initialized after being
+     *                           previously shut down, this contains the data it most recently supplied.
+     */
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+<span class="fc" id="L60">        super.onCreate(savedInstanceState);</span>
+<span class="fc" id="L61">        setContentView(R.layout.activity_main);</span>
+
+        // Initialize Firebase Auth
+<span class="fc" id="L64">        auth = AuthProvider.getAuth();</span>
+
+        // Check if the user is already logged in
+<span class="fc" id="L67">        currentUser = auth.getCurrentUser();</span>
+
+<span class="fc" id="L69">        dbManager = DatabaseManager.getInstance(this);</span>
+
+<span class="fc" id="L71">        Log.d(&quot;Logged In User&quot;, currentUser.getUid());</span>
+<span class="pc bpc" id="L72" title="1 of 2 branches missed.">        if (currentUser == null) {</span>
+            // If not logged in, redirect to LoginActivity
+<span class="nc" id="L74">            startActivity(new Intent(this, LoginActivity.class));</span>
+<span class="nc" id="L75">            finish();</span>
+<span class="nc" id="L76">            return;</span>
+        }
+
+        // Get user email or fallback to uid
+<span class="fc" id="L80">        currentUserEmail = currentUser.getEmail();</span>
+<span class="pc bpc" id="L81" title="3 of 4 branches missed.">        if (currentUserEmail == null || currentUserEmail.isEmpty()) {</span>
+<span class="fc" id="L82">            currentUserEmail = currentUser.getUid();</span>
+
+        }
+<span class="fc" id="L85">        String displayName = currentUserEmail.split(&quot;@&quot;)[0];</span>
+        //Displaying Team 27-User at the top
+<span class="fc" id="L87">        TextView titleTextView = findViewById(R.id.textView3);</span>
+<span class="fc" id="L88">        titleTextView.setText(&quot;Team 27 - &quot; + displayName);</span>
+
+        // Initialize shared preferences
+<span class="fc" id="L91">        sharedPreferences = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);</span>
+
+        // Obtain user's current collection of locations
+<span class="fc" id="L94">        Set&lt;Location&gt; locationSet = dbManager.getSqLiteUserLocationDao().getByUserId(currentUser.getUid());</span>
+
+<span class="fc" id="L96">        container = findViewById(R.id.container);</span>
+
+        //loop through collection and add each of the user's locations to the display
+<span class="fc bfc" id="L99" title="All 2 branches covered.">        for (Location location : locationSet) {</span>
+<span class="fc" id="L100">            Log.d(&quot;Location Added:&quot;, location.getName());</span>
+<span class="fc" id="L101">            addLocationItem(location);</span>
+<span class="fc" id="L102">        }</span>
+
+        //Button mapping between xml elements and Button class
+<span class="fc" id="L105">        Button buttonNew = findViewById(R.id.buttonAddLocation);</span>
+<span class="fc" id="L106">        Button buttonLogout = findViewById(R.id.buttonLogout);</span>
+        //Enabling click functionality
+<span class="fc" id="L108">        buttonNew.setOnClickListener(this);</span>
+<span class="fc" id="L109">        buttonLogout.setOnClickListener(this);</span>
+
+        // Get the main layout
+<span class="fc" id="L112">        mainLayout = findViewById(R.id.main_layout);</span>
+
+        // Initialize dark mode switch
+<span class="fc" id="L115">        darkModeSwitch = findViewById(R.id.darkmode);</span>
+<span class="fc" id="L116">        darkModeSwitch.setText(&quot;Dark Mode&quot;);</span>
+
+        // Get user's saved dark mode preference
+<span class="fc" id="L119">        boolean isDarkModeEnabled = sharedPreferences.getBoolean(DARK_MODE_KEY_PREFIX + currentUserEmail, false);</span>
+
+        // Set the initial state of the switch based on saved preference
+<span class="fc" id="L122">        darkModeSwitch.setChecked(isDarkModeEnabled);</span>
+
+        // Apply the saved dark mode setting immediately
+<span class="fc" id="L125">        applyDarkMode(isDarkModeEnabled);</span>
+
+        // Set up the dark mode switch listener
+<span class="fc" id="L128">        darkModeSwitch.setOnCheckedChangeListener((buttonView, isChecked) -&gt; {</span>
+            // Get the current user's name
+<span class="nc" id="L130">            String userName = getUserDisplayName();</span>
+
+            // Save the preference
+<span class="nc" id="L133">            saveDarkModePreference(isChecked);</span>
+
+            // Apply dark mode
+<span class="nc" id="L136">            applyDarkMode(isChecked);</span>
+
+            // Show toast with user information
+<span class="nc" id="L139">            Toast.makeText(UserLocationsActivity.this,</span>
+                    &quot;Dark mode toggled by: &quot; + userName,
+<span class="nc" id="L141">                    Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L142">        });</span>
+<span class="fc" id="L143">    }</span>
+
+    /**
+     * Gets the display name of the currently authenticated Firebase user.
+     * Falls back to email address if display name is unavailable.
+     *
+     * @return A string representing the user's display name or email.
+     */
+    private String getUserDisplayName() {
+        //Obtain user information for current client
+<span class="nc" id="L153">        FirebaseUser user = auth.getCurrentUser();</span>
+<span class="nc" id="L154">        String userName = &quot;&quot;;</span>
+        //Defer to email if user is not returning as intended
+<span class="nc bnc" id="L156" title="All 2 branches missed.">        if (user != null) {</span>
+<span class="nc" id="L157">            userName = user.getDisplayName();</span>
+<span class="nc bnc" id="L158" title="All 4 branches missed.">            if (userName == null || userName.isEmpty()) {</span>
+<span class="nc" id="L159">                userName = user.getEmail();</span>
+            }
+        }
+<span class="nc" id="L162">        return userName;</span>
+    }
+
+    /**
+     * Saves the user's dark mode preference in shared preferences.
+     *
+     * @param isDarkModeEnabled True if dark mode is enabled; false otherwise.
+     */
+    private void saveDarkModePreference(boolean isDarkModeEnabled) {
+<span class="nc" id="L171">        SharedPreferences.Editor editor = sharedPreferences.edit();</span>
+<span class="nc" id="L172">        editor.putBoolean(DARK_MODE_KEY_PREFIX + currentUserEmail, isDarkModeEnabled);</span>
+<span class="nc" id="L173">        editor.apply();</span>
+<span class="nc" id="L174">    }</span>
+
+    /**
+     * Applies dark mode or light mode to the main layout.
+     *
+     * @param isDarkModeEnabled True to apply dark mode, false for light mode.
+     */
+    private void applyDarkMode(boolean isDarkModeEnabled) {
+<span class="pc bpc" id="L182" title="1 of 2 branches missed.">        if (isDarkModeEnabled) {</span>
+            // Switch to dark mode (grey background)
+<span class="nc" id="L184">            mainLayout.setBackgroundColor(Color.GRAY);</span>
+        } else {
+            // Switch to light mode (white background)
+<span class="fc" id="L187">            mainLayout.setBackgroundColor(Color.WHITE);</span>
+        }
+
+<span class="fc" id="L190">    }</span>
+
+    /**
+     * Handles click events for buttons in the activity.
+     * Launches either {@link AddCityActivity} or logs out the user.
+     *
+     * @param view The clicked view.
+     */
+    @Override
+    public void onClick(View view) {
+        /*button click handler. Each of the 3 corresponds to the launching of a different activity*/
+<span class="fc" id="L201">        int id = view.getId();</span>
+<span class="fc bfc" id="L202" title="All 2 branches covered.">        if (id == R.id.buttonAddLocation) {</span>
+            //Begin the location addition activity
+<span class="fc" id="L204">            Intent intent = new Intent(this, AddCityActivity.class);</span>
+<span class="fc" id="L205">            startActivity(intent);</span>
+<span class="fc" id="L206">            Log.d(&quot;View Id:&quot;, &quot;buttonAddLocation&quot;);</span>
+<span class="fc" id="L207">        } else {</span>
+<span class="fc" id="L208">            auth.signOut(); // Sign out the user</span>
+<span class="fc" id="L209">            Log.d(&quot;View Id:&quot;, &quot;buttonLogout&quot;);</span>
+<span class="fc" id="L210">            startActivity(new Intent(this, LoginActivity.class));</span>
+<span class="fc" id="L211">            finish(); // Close the MainActivity</span>
+        }
+<span class="fc" id="L213">    }</span>
+    /**
+     * Dynamically adds a row to the container layout showing a location
+     * with action buttons: Show Details, Delete, Show Map.
+     *
+     * @param location The location object containing name, country, and coordinates.
+     */
+    private void addLocationItem(Location location) {
+
+        // Create horizontal layout container for the row
+<span class="fc" id="L223">        LinearLayout rowLayout = new LinearLayout(this);</span>
+<span class="fc" id="L224">        rowLayout.setOrientation(LinearLayout.HORIZONTAL);</span>
+<span class="fc" id="L225">        rowLayout.setLayoutParams(new LinearLayout.LayoutParams(</span>
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+        ));
+<span class="fc" id="L229">        rowLayout.setPadding(0, 16, 0, 16); // Top and bottom padding</span>
+<span class="fc" id="L230">        rowLayout.setGravity(Gravity.CENTER_VERTICAL); // Vertically center contents</span>
+
+        // Define margin for buttons
+<span class="fc" id="L233">        int marginInPx = (int) TypedValue.applyDimension(</span>
+<span class="fc" id="L234">                TypedValue.COMPLEX_UNIT_DIP, 4, getResources().getDisplayMetrics());</span>
+
+        // Button layout params with equal weight and horizontal margin
+<span class="fc" id="L237">        LinearLayout.LayoutParams buttonParams = new LinearLayout.LayoutParams(</span>
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 2.0f);
+<span class="fc" id="L239">        buttonParams.setMargins(marginInPx, 0, marginInPx, 0);</span>
+
+        // Create and configure location label
+<span class="fc" id="L242">        TextView locationText = new TextView(this);</span>
+        String fullLocationName;
+<span class="pc bpc" id="L244" title="1 of 2 branches missed.">        if (location.getState() != null) {</span>
+<span class="fc" id="L245">            fullLocationName = String.format(&quot;%s, %s, %s&quot;, location.getName(), location.getState(), location.getCountry());</span>
+        } else {
+<span class="nc" id="L247">            fullLocationName = String.format(&quot;%s, %s&quot;, location.getName(), location.getCountry());</span>
+        }
+<span class="fc" id="L249">        locationText.setText(fullLocationName);</span>
+<span class="fc" id="L250">        locationText.setTextSize(16);</span>
+<span class="fc" id="L251">        locationText.setLayoutParams(new LinearLayout.LayoutParams(</span>
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 2.0f)); // Slightly smaller weight
+
+        // Create button background with purple color and rounded corners
+<span class="fc" id="L255">        GradientDrawable buttonBg = new GradientDrawable();</span>
+<span class="fc" id="L256">        buttonBg.setColor(ContextCompat.getColor(this, R.color.purple_500));</span>
+<span class="fc" id="L257">        buttonBg.setCornerRadius(16);  // Rounded corners</span>
+
+        // Create &quot;SHOW DETAILS&quot; button and adding the Action Listener
+<span class="fc" id="L260">        Button showDetailsButton = createStyledButton(&quot;Weather&quot;, buttonParams, buttonBg);</span>
+<span class="fc" id="L261">        showDetailsButton.setOnClickListener(v -&gt; {</span>
+            //Toast.makeText(this, &quot;Showing details for &quot; + fullLocationName, Toast.LENGTH_SHORT).show();
+<span class="nc" id="L263">            Intent intent = new Intent(this, DetailsActivity.class);</span>
+<span class="nc bnc" id="L264" title="All 2 branches missed.">            String locationName = location.getState() != null ?</span>
+<span class="nc" id="L265">                    location.getName() + &quot;, &quot; + location.getState() + &quot;, &quot; + location.getCountry() :</span>
+<span class="nc" id="L266">                    location.getName() + &quot;, &quot; + location.getCountry();</span>
+<span class="nc" id="L267">            intent.putExtra(&quot;locationName&quot;, locationName);</span>
+<span class="nc" id="L268">            intent.putExtra(&quot;latitude&quot;, location.getLatitude());</span>
+<span class="nc" id="L269">            intent.putExtra(&quot;longitude&quot;, location.getLongitude());</span>
+<span class="nc" id="L270">            startActivity(intent);</span>
+<span class="nc" id="L271">        });</span>
+
+        // Create &quot;DELETE&quot; button and adding the Action Listener
+<span class="fc" id="L274">        Button deleteLocationButton = createStyledButton(&quot;Delete&quot;, buttonParams, buttonBg);</span>
+<span class="fc" id="L275">        deleteLocationButton.setId(R.id.delete_button);</span>
+<span class="fc" id="L276">        deleteLocationButton.setOnClickListener(v -&gt; {</span>
+            //Toast.makeText(this, &quot;Deleting location for &quot; + fullLocationName, Toast.LENGTH_SHORT).show();
+<span class="fc" id="L278">            dbManager.getSqLiteUserLocationDao().delete(currentUser.getUid(), location);</span>
+<span class="fc" id="L279">            container.removeView(rowLayout); // Remove the row from the container</span>
+<span class="fc" id="L280">        });</span>
+
+        // Create &quot;SHOW MAP&quot; button and adding the Action Listener
+<span class="fc" id="L283">        Button showMapButton = createStyledButton(&quot;Map&quot;, buttonParams, buttonBg);</span>
+<span class="fc" id="L284">        showMapButton.setOnClickListener(v -&gt; {</span>
+            // Toast.makeText(this, &quot;Opening map for &quot; + fullLocationName, Toast.LENGTH_SHORT).show();
+<span class="fc" id="L286">            Intent intent = new Intent(this, MapActivity.class);</span>
+<span class="fc" id="L287">            intent.putExtra(&quot;latitude&quot;, location.getLatitude());</span>
+<span class="fc" id="L288">            intent.putExtra(&quot;longitude&quot;, location.getLongitude());</span>
+<span class="fc" id="L289">            intent.putExtra(&quot;locationName&quot;, fullLocationName);</span>
+<span class="fc" id="L290">            startActivity(intent);</span>
+<span class="fc" id="L291">        });</span>
+
+        // Add all components to the horizontal row layout
+<span class="fc" id="L294">        rowLayout.addView(locationText);</span>
+<span class="fc" id="L295">        rowLayout.addView(showDetailsButton);</span>
+<span class="fc" id="L296">        rowLayout.addView(deleteLocationButton);</span>
+<span class="fc" id="L297">        rowLayout.addView(showMapButton);</span>
+
+        // Add the row layout to the parent container
+<span class="fc" id="L300">        container.addView(rowLayout);</span>
+<span class="fc" id="L301">    }</span>
+
+    /**
+     * Creates a styled button with preset colors, padding, and elevation.
+     *
+     * @param text       The button label text.
+     * @param params     Layout parameters for the button.
+     * @param background The background drawable for the button.
+     * @return A styled {@link Button} ready to be added to the layout.
+     */
+    private Button createStyledButton(String text, LinearLayout.LayoutParams params, Drawable background) {
+<span class="fc" id="L312">        Button button = new Button(this);</span>
+<span class="fc" id="L313">        button.setText(text);</span>
+<span class="fc" id="L314">        button.setAllCaps(true);</span>
+<span class="fc" id="L315">        button.setTextColor(Color.WHITE);</span>
+<span class="fc" id="L316">        button.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);  // Adjust size if needed</span>
+<span class="fc" id="L317">        button.setLayoutParams(params);</span>
+<span class="fc" id="L318">        button.setBackground(background);</span>
+
+        // Improve padding for better touch target size
+<span class="fc" id="L321">        int verticalPadding = (int) TypedValue.applyDimension(</span>
+<span class="fc" id="L322">                TypedValue.COMPLEX_UNIT_DIP, 8, getResources().getDisplayMetrics());</span>
+<span class="fc" id="L323">        int horizontalPadding = (int) TypedValue.applyDimension(</span>
+<span class="fc" id="L324">                TypedValue.COMPLEX_UNIT_DIP, 12, getResources().getDisplayMetrics());</span>
+<span class="fc" id="L325">        button.setPadding(horizontalPadding, verticalPadding, horizontalPadding, verticalPadding);</span>
+
+        // Optional elevation for modern look
+<span class="pc bpc" id="L328" title="1 of 2 branches missed.">        if (Build.VERSION.SDK_INT &gt;= Build.VERSION_CODES.LOLLIPOP) {</span>
+<span class="fc" id="L329">            button.setElevation(4);</span>
+        }
+
+<span class="fc" id="L332">        return button;</span>
+    }
+
+}
+
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.8.202204050719</span>Generated by the Android Gradle plugin 8.2.1</div></body></html>

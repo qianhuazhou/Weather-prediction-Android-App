@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SignupActivity.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">edu.uiuc.cs427app</a> &gt; <span class="el_source">SignupActivity.java</span></div><h1>SignupActivity.java</h1><pre class="source lang-java linenums">package edu.uiuc.cs427app;
+
+import android.content.Intent;
+import android.os.Bundle;
+import android.text.TextUtils;
+import android.view.View;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.ProgressBar;
+import android.widget.Toast;
+
+import androidx.appcompat.app.AppCompatActivity;
+
+import com.google.firebase.auth.FirebaseAuth;
+
+import edu.uiuc.cs427app.service.AuthProvider;
+
+/**
+ * Activity that handles user registration using Firebase Authentication.
+ * &lt;p&gt;
+ * Allows users to sign up with an email and password. Input validation is performed
+ * on both fields. Upon successful registration, the user is redirected to
+ * {@link UserLocationsActivity}. A button is also provided to navigate to the login screen.
+ */
+
+<span class="fc" id="L26">public class SignupActivity extends AppCompatActivity {</span>
+
+    private EditText editTextEmail, editTextPassword;
+    private Button buttonSignup, buttonLogin;
+    private ProgressBar progressBar;
+    private FirebaseAuth mAuth;
+
+    /**
+     * Initializes the signup activity, binds UI elements, and sets up button behavior
+     * for registering a new user or navigating to the login screen.
+     *
+     * @param savedInstanceState If the activity is being re-initialized after being
+     *                           previously shut down, this contains the data it most recently supplied.
+     */
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+<span class="fc" id="L42">        super.onCreate(savedInstanceState);</span>
+<span class="fc" id="L43">        setContentView(R.layout.activity_signup); //set content view to relevant layout</span>
+
+<span class="fc" id="L45">        mAuth = AuthProvider.getAuth();</span>
+
+<span class="fc" id="L47">        editTextEmail = findViewById(R.id.editTextEmail);</span>
+<span class="fc" id="L48">        editTextPassword = findViewById(R.id.editTextPassword);</span>
+<span class="fc" id="L49">        buttonSignup = findViewById(R.id.buttonSignup);</span>
+<span class="fc" id="L50">        buttonLogin = findViewById(R.id.buttonLogin);</span>
+<span class="fc" id="L51">        progressBar = findViewById(R.id.progressBar);</span>
+
+        /* Enable user input within the text fields*/
+<span class="fc" id="L54">        buttonSignup.setOnClickListener(view -&gt; {</span>
+<span class="fc" id="L55">            String email = editTextEmail.getText().toString().trim();</span>
+<span class="fc" id="L56">            String password = editTextPassword.getText().toString().trim();</span>
+            //error handling for mis-inputs
+<span class="fc bfc" id="L58" title="All 2 branches covered.">            if (TextUtils.isEmpty(email)) {</span>
+<span class="fc" id="L59">                editTextEmail.setError(&quot;Email is required!&quot;);</span>
+<span class="fc" id="L60">                return;</span>
+            }
+
+<span class="fc bfc" id="L63" title="All 2 branches covered.">            if (TextUtils.isEmpty(password)) {</span>
+<span class="fc" id="L64">                editTextPassword.setError(&quot;Password is required!&quot;);</span>
+<span class="fc" id="L65">                return;</span>
+            }
+            //password length requirement
+<span class="fc bfc" id="L68" title="All 2 branches covered.">            if (password.length() &lt; 6) {</span>
+<span class="fc" id="L69">                editTextPassword.setError(&quot;Password must be at least 6 characters!&quot;);</span>
+<span class="fc" id="L70">                return;</span>
+            }
+
+<span class="fc" id="L73">            progressBar.setVisibility(View.VISIBLE);</span>
+            //firebase user creation with given parameters
+<span class="fc" id="L75">            mAuth.createUserWithEmailAndPassword(email, password)</span>
+<span class="fc" id="L76">                    .addOnCompleteListener(task -&gt; {</span>
+<span class="nc" id="L77">                        progressBar.setVisibility(View.GONE);</span>
+<span class="nc bnc" id="L78" title="All 2 branches missed.">                        if (task.isSuccessful()) {</span>
+<span class="nc" id="L79">                            Toast.makeText(SignupActivity.this, &quot;User registered successfully!&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L80">                            startActivity(new Intent(SignupActivity.this, UserLocationsActivity.class));</span>
+<span class="nc" id="L81">                            finish();</span>
+                        } else {
+<span class="nc" id="L83">                            Toast.makeText(SignupActivity.this, &quot;Registration failed: &quot; + task.getException().getMessage(), Toast.LENGTH_SHORT).show();</span>
+                        }
+<span class="nc" id="L85">                    });</span>
+<span class="fc" id="L86">        });</span>
+        //navigation to the login screen if incorrectly at the signup screen
+<span class="fc" id="L88">        buttonLogin.setOnClickListener(view -&gt; {</span>
+<span class="fc" id="L89">            startActivity(new Intent(SignupActivity.this, LoginActivity.class));</span>
+<span class="fc" id="L90">            finish();</span>
+<span class="fc" id="L91">        });</span>
+<span class="fc" id="L92">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.8.202204050719</span>Generated by the Android Gradle plugin 8.2.1</div></body></html>

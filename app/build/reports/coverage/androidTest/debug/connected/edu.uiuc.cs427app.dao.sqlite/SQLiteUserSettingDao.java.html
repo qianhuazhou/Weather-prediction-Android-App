@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SQLiteUserSettingDao.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">edu.uiuc.cs427app.dao.sqlite</a> &gt; <span class="el_source">SQLiteUserSettingDao.java</span></div><h1>SQLiteUserSettingDao.java</h1><pre class="source lang-java linenums">package edu.uiuc.cs427app.dao.sqlite;
+
+import android.content.ContentValues;
+import android.database.Cursor;
+import android.database.sqlite.SQLiteDatabase;
+import edu.uiuc.cs427app.MyDatabaseHelper;
+import edu.uiuc.cs427app.dao.UserSettingDao;
+import edu.uiuc.cs427app.models.Theme;
+import edu.uiuc.cs427app.models.UserSettings;
+
+/**
+ * SQLite implementation of the {@code UserSettingDao} interface.
+ * &lt;p&gt;
+ * Manages CRUD operations for user settings in a local SQLite database,
+ * including inserting, updating, retrieving, and deleting settings such as theme preferences.
+ */
+public class SQLiteUserSettingDao implements UserSettingDao {
+    private final SQLiteDatabase db;
+
+    /**
+     * Constructs a new {@code SQLiteUserSettingDao} with the given database helper.
+     *
+     * @param dbHelper An instance of {@code MyDatabaseHelper} used to access the writable database.
+     */
+<span class="nc" id="L25">    public SQLiteUserSettingDao(MyDatabaseHelper dbHelper) {</span>
+<span class="nc" id="L26">        this.db = dbHelper.getWritableDatabase();</span>
+<span class="nc" id="L27">    }</span>
+
+    /**
+     * Inserts a new settings record for a user.
+     *
+     * @param userId   The ID of the user.
+     * @param settings The user settings to store.
+     */
+    @Override
+    public void insert(String userId, UserSettings settings) {
+<span class="nc" id="L37">        ContentValues values = new ContentValues();</span>
+<span class="nc" id="L38">        values.put(MyDatabaseHelper.COLUMN_SETTING_USER_ID, userId);</span>
+<span class="nc" id="L39">        values.put(MyDatabaseHelper.COLUMN_THEME, settings.getTheme().name());</span>
+
+<span class="nc" id="L41">        db.insert(MyDatabaseHelper.TABLE_USER_SETTINGS, null, values);</span>
+<span class="nc" id="L42">    }</span>
+
+    /**
+     * Updates the theme for a specific user.
+     *
+     * @param userId The ID of the user.
+     * @param theme  The new theme to apply.
+     */
+    @Override
+    public void updateTheme(String userId, Theme theme) {
+<span class="nc" id="L52">        ContentValues values = new ContentValues();</span>
+<span class="nc" id="L53">        values.put(MyDatabaseHelper.COLUMN_THEME, theme.name());</span>
+
+<span class="nc" id="L55">        db.update(MyDatabaseHelper.TABLE_USER_SETTINGS, values,</span>
+                MyDatabaseHelper.COLUMN_SETTING_USER_ID + &quot; = ?&quot;,
+<span class="nc" id="L57">                new String[]{String.valueOf(userId)});</span>
+<span class="nc" id="L58">    }</span>
+
+    /**
+     * Retrieves the settings for a specific user.
+     *
+     * @param userId The ID of the user.
+     * @return The {@code UserSettings} object for the user, or default settings if not found.
+     */
+    @Override
+    public UserSettings getByUserId(String userId) {
+<span class="nc" id="L68">        String query = &quot;SELECT * FROM &quot; + MyDatabaseHelper.TABLE_USER_SETTINGS + &quot; WHERE &quot;</span>
+                + MyDatabaseHelper.COLUMN_SETTING_USER_ID + &quot; = ?&quot;;
+<span class="nc" id="L70">        Cursor cursor = db.rawQuery(query, new String[]{String.valueOf(userId)});</span>
+
+<span class="nc bnc" id="L72" title="All 2 branches missed.">        if (cursor.moveToFirst()) {</span>
+<span class="nc" id="L73">            String themeName = cursor.getString(cursor.getColumnIndexOrThrow(MyDatabaseHelper.COLUMN_THEME));</span>
+<span class="nc" id="L74">            cursor.close();</span>
+<span class="nc" id="L75">            return new UserSettings(Theme.valueOf(themeName));</span>
+        }
+
+<span class="nc" id="L78">        cursor.close();</span>
+<span class="nc" id="L79">        return new UserSettings(); // fallback to default</span>
+    }
+
+    /**
+     * Deletes the settings associated with a specific user.
+     *
+     * @param userId The ID of the user whose settings should be removed.
+     */
+    @Override
+    public void deleteByUserId(String userId) {
+<span class="nc" id="L89">        db.delete(MyDatabaseHelper.TABLE_USER_SETTINGS,</span>
+                MyDatabaseHelper.COLUMN_SETTING_USER_ID + &quot; = ?&quot;,
+<span class="nc" id="L91">                new String[]{String.valueOf(userId)});</span>
+<span class="nc" id="L92">    }</span>
+
+    /**
+     * Closes the underlying database connection.
+     */
+    public void close() {
+<span class="nc" id="L98">        db.close();</span>
+<span class="nc" id="L99">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.8.202204050719</span>Generated by the Android Gradle plugin 8.2.1</div></body></html>

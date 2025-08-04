@@ -1,0 +1,31 @@
+// Top-level build file where you can add configuration options common to all sub-projects/modules.
+buildscript {
+    ext {
+        agp_version1 = '8.2.1'
+    }
+    repositories {
+        google()
+        mavenCentral()
+    }
+
+    configurations.all {
+        resolutionStrategy {
+            // Force protobuf version to avoid UTP vs Firebase conflict
+            force 'com.google.protobuf:protobuf-javalite:3.21.12'
+        }
+    }
+    dependencies {
+        classpath 'com.google.gms:google-services:4.3.15' // Use the latest version
+        classpath "com.android.tools.build:gradle:$agp_version1" // Android Gradle plugin
+    }
+}
+
+plugins {
+    id 'com.android.application' version '8.2.1' apply false
+    id 'com.android.library'    version '8.2.1' apply false
+
+}
+
+task clean(type: Delete) {
+    delete rootProject.buildDir
+}

@@ -1,0 +1,141 @@
+plugins {
+    id 'com.android.application'
+    id 'jacoco'      // JaCoCo plugin
+    id 'com.google.gms.google-services'
+}
+
+// load API keys from local.properties
+def localProperties = new Properties()
+localProperties.load(rootProject.file("local.properties").newInputStream())
+def googleFirebaseApiKey = localProperties.getProperty("GOOGLE_FIREBASE_API_KEY")
+
+// generate google‑services.json at build time
+tasks.register('generateGoogleServicesJson') {
+    def inputFile = file("google-services-template.json")
+    def outputFile = file("google-services.json")
+
+    inputs.file inputFile
+    outputs.file outputFile
+
+    doLast {
+        if (googleFirebaseApiKey == null) {
+            throw new IllegalStateException("GOOGLE_FIREBASE_API_KEY must be defined in local.properties!")
+        }
+        outputFile.text = inputFile.text.replace("\${GOOGLE_FIREBASE_API_KEY}", googleFirebaseApiKey)
+    }
+}
+preBuild.dependsOn generateGoogleServicesJson
+
+android {
+    compileSdk 33
+    namespace "edu.uiuc.cs427app"
+
+    defaultConfig {
+        applicationId "edu.uiuc.cs427app"
+        minSdk 29
+        targetSdk 33
+        versionCode 1
+        versionName "1.0"
+
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+
+        manifestPlaceholders = [
+                googleGeoApiKey: localProperties["GOOGLE_GEO_API_KEY"] ?: ""
+        ]
+        buildConfigField "String", "OPEN_WEATHER_API_KEY",
+                "\"${localProperties.getProperty("OPEN_WEATHER_API_KEY")}\""
+        buildConfigField "String", "GEMINI_API_KEY",
+                "\"${localProperties.getProperty("GEMINI_API_KEY")}\""
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'),
+                    'proguard-rules.pro'
+        }
+        debug {
+            testCoverageEnabled true   // enable JaCoCo hooks
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    buildFeatures {
+        viewBinding true
+        buildConfig  true          // enable BuildConfig generation
+    }
+
+    // No testOptions/orchestrator here
+}
+
+configurations.all {
+    resolutionStrategy.force 'com.google.protobuf:protobuf-javalite:3.0.0'
+}
+
+dependencies {
+    // Firebase
+    implementation platform('com.google.firebase:firebase-bom:31.5.0')
+    implementation 'com.google.firebase:firebase-auth'
+    implementation 'com.google.firebase:firebase-database'
+
+    // AndroidX & UI
+    implementation 'androidx.appcompat:appcompat:1.6.1'
+    implementation 'com.google.android.material:material:1.9.0'
+    implementation 'androidx.constraintlayout:constraintlayout:2.1.4'
+    implementation 'androidx.navigation:navigation-fragment:2.5.3'
+    implementation 'androidx.navigation:navigation-ui:2.5.3'
+    implementation 'androidx.cardview:cardview:1.0.0'
+
+    // Networking
+    implementation 'com.squareup.okhttp3:okhttp:4.11.0'
+    implementation 'com.squareup.okhttp3:logging-interceptor:4.11.0'
+    implementation 'com.squareup.retrofit2:retrofit:2.9.0'
+    implementation 'com.squareup.retrofit2:converter-gson:2.9.0'
+
+    // JSON
+    implementation 'com.fasterxml.jackson.core:jackson-annotations:2.14.3'
+    implementation 'com.fasterxml.jackson.core:jackson-core:2.14.3'
+    implementation 'com.fasterxml.jackson.core:jackson-databind:2.14.3'
+
+    // Maps & Location
+    implementation 'com.google.android.gms:play-services-maps:18.2.0'
+    implementation 'com.google.android.gms:play-services-location:21.0.1'
+
+    // Image loading
+    implementation 'com.github.bumptech.glide:glide:4.16.0'
+    annotationProcessor 'com.github.bumptech.glide:compiler:4.16.0'
+
+    // Testing
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.mockito:mockito-core:5.16.1'
+    testImplementation 'org.mockito:mockito-junit-jupiter:5.16.1'
+    testImplementation 'com.squareup.okhttp3:mockwebserver:4.11.0'
+
+    // AndroidTest
+    androidTestImplementation 'androidx.test.ext:junit:1.1.5'
+    androidTestImplementation 'androidx.test.ext:junit-ktx:1.1.3'
+    androidTestImplementation 'androidx.test.espresso:espresso-core:3.5.1'
+    androidTestImplementation 'androidx.test.espresso:espresso-contrib:3.5.1'
+    androidTestImplementation 'androidx.test.espresso:espresso-intents:3.5.1'
+    androidTestImplementation 'androidx.test.espresso:espresso-idling-resource:3.5.1'
+    androidTestImplementation 'com.squareup.okhttp3:mockwebserver:4.10.0'
+    androidTestImplementation 'org.mockito:mockito-core:4.11.0'
+    androidTestImplementation 'org.mockito:mockito-android:4.11.0'
+    androidTestImplementation 'androidx.test.uiautomator:uiautomator:2.2.0'
+}
+
+apply plugin: 'com.google.gms.google-services'
+
+// ensure JSON is generated before Google‑Services plugin tasks
+afterEvaluate {
+    tasks.named("processDebugGoogleServices") {
+        dependsOn "generateGoogleServicesJson"
+    }
+    tasks.named("processReleaseGoogleServices") {
+        dependsOn "generateGoogleServicesJson"
+    }
+}

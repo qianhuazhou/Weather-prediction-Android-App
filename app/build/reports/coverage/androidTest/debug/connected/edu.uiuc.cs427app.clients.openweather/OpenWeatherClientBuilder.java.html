@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>OpenWeatherClientBuilder.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">edu.uiuc.cs427app.clients.openweather</a> &gt; <span class="el_source">OpenWeatherClientBuilder.java</span></div><h1>OpenWeatherClientBuilder.java</h1><pre class="source lang-java linenums">package edu.uiuc.cs427app.clients.openweather;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+
+import okhttp3.OkHttpClient;
+import okhttp3.logging.HttpLoggingInterceptor;
+import retrofit2.Retrofit;
+import retrofit2.converter.gson.GsonConverterFactory;
+
+/**
+ * An abstract builder to create a HTTP client of type T for the OpenWeather API.
+ */
+public abstract class OpenWeatherClientBuilder&lt;T&gt; {
+<span class="fc" id="L15">    private final String DEFAULT_BASE_URL = &quot;https://api.openweathermap.org/&quot;;</span>
+<span class="fc" id="L16">    private String baseUrl = DEFAULT_BASE_URL;</span>
+    private String apiKey;
+    private final Class&lt;T&gt; interfaceClass;
+
+    /**
+     * Constructor that must take the interface class
+     * @param interfaceClass the class of the interface to build
+     */
+<span class="fc" id="L24">    public OpenWeatherClientBuilder(Class&lt;T&gt; interfaceClass) {</span>
+<span class="fc" id="L25">        this.interfaceClass = interfaceClass;</span>
+<span class="fc" id="L26">    }</span>
+
+    /**
+     * Builds the client
+     * @return the client
+     */
+    public T build() {
+<span class="pc bpc" id="L33" title="1 of 2 branches missed.">        if (apiKey == null) {</span>
+<span class="nc" id="L34">            throw new IllegalStateException(&quot;Open Weather API key must be set!&quot;);</span>
+        }
+<span class="pc bpc" id="L36" title="1 of 2 branches missed.">        if (interfaceClass == null) {</span>
+<span class="nc" id="L37">            throw new IllegalStateException(&quot;Must set interface class to use to create the client!&quot;);</span>
+        }
+<span class="fc" id="L39">        return buildRetrofit();</span>
+    }
+
+    /**
+     * Returns a Retrofit instance that can be used to create a concrete API.
+     * @return A configured Retrofit instance for making API calls.
+     */
+    private T buildRetrofit() {
+<span class="fc" id="L47">        HttpLoggingInterceptor loggingInterceptor = new HttpLoggingInterceptor();</span>
+<span class="fc" id="L48">        loggingInterceptor.setLevel(HttpLoggingInterceptor.Level.BODY);</span>
+
+<span class="fc" id="L50">        OpenWeatherApiKeyInterceptor apiKeyInterceptor = new OpenWeatherApiKeyInterceptor(apiKey);</span>
+
+<span class="fc" id="L52">        OkHttpClient client = new OkHttpClient.Builder()</span>
+<span class="fc" id="L53">                .addInterceptor(loggingInterceptor)</span>
+<span class="fc" id="L54">                .addInterceptor(apiKeyInterceptor)</span>
+<span class="fc" id="L55">                .build();</span>
+
+<span class="fc" id="L57">        Gson gson = new GsonBuilder().serializeNulls().create();</span>
+
+<span class="fc" id="L59">        return new Retrofit.Builder()</span>
+<span class="fc" id="L60">                .baseUrl(baseUrl)</span>
+<span class="fc" id="L61">                .client(client)</span>
+<span class="fc" id="L62">                .addConverterFactory(GsonConverterFactory.create(gson))</span>
+<span class="fc" id="L63">                .build()</span>
+<span class="fc" id="L64">                .create(this.interfaceClass);</span>
+    }
+
+    /**
+     * Sets the base url for the client. If this is not set, the default base URL will be used.
+     * @param baseUrl the base url to hit
+     * @return a Builder
+     */
+    public OpenWeatherClientBuilder&lt;T&gt; setBaseUrl(String baseUrl) {
+<span class="fc" id="L73">        this.baseUrl = baseUrl;</span>
+<span class="fc" id="L74">        return getThis();</span>
+    }
+
+    /**
+     * Sets the api key for the client
+     * @param apiKey the api key to use
+     * @return a Builder
+     */
+    public OpenWeatherClientBuilder&lt;T&gt; setApiKey(String apiKey) {
+<span class="fc" id="L83">        this.apiKey = apiKey;</span>
+<span class="fc" id="L84">        return getThis();</span>
+    }
+
+    protected abstract OpenWeatherClientBuilder&lt;T&gt; getThis();
+}
+
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.8.202204050719</span>Generated by the Android Gradle plugin 8.2.1</div></body></html>

@@ -1,0 +1,302 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>WeatherInsightsActivity.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">edu.uiuc.cs427app</a> &gt; <span class="el_source">WeatherInsightsActivity.java</span></div><h1>WeatherInsightsActivity.java</h1><pre class="source lang-java linenums">package edu.uiuc.cs427app;
+
+import android.os.Bundle;
+import android.util.Log;
+import android.view.MenuItem;
+import android.view.View;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.annotation.NonNull;
+import androidx.appcompat.app.AppCompatActivity;
+
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.Future;
+
+import edu.uiuc.cs427app.service.GeminiService;
+
+/**
+ * WeatherInsightsActivity displays weather data and uses GeminiService to generate
+ * suggested questions and provide detailed answers based on the current weather conditions.
+ *
+ * Users can view auto-generated weather insights, interact with suggested questions,
+ * and retrieve additional information through GeminiService integration.
+ */
+<span class="nc" id="L28">public class WeatherInsightsActivity extends AppCompatActivity implements View.OnClickListener{</span>
+
+    /** Input field where the user can edit or provide a custom prompt. */
+    private EditText promptEditText;
+
+    /** Button to request suggested questions based on the weather prompt. */
+    private Button btnGetSuggestions;
+
+    /** Container to dynamically hold suggested question buttons. */
+    private LinearLayout questionsLayout;
+
+    /** Displays the detailed answer returned by Gemini for a selected question. */
+    private TextView answerTextView;
+
+    // Weather data received from the previous activity
+    private String locationName;
+    private String timeInfo;
+    private String weatherDescription;
+    private String temperature;
+    private String humidity;
+    private String pressure;
+    private String wind;
+
+    private String cloudCover;
+
+    private String realFeel;
+
+    /**
+     * Initializes the activity, retrieves weather data passed from another activity,
+     * sets up the UI elements, and preloads a default prompt.
+     *
+     * @param savedInstanceState The saved instance state bundle.
+     */
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+<span class="nc" id="L63">        super.onCreate(savedInstanceState);</span>
+<span class="nc" id="L64">        setContentView(R.layout.activity_weather_insights);</span>
+
+        // Get UI references
+<span class="nc" id="L67">        promptEditText = findViewById(R.id.promptEditText);</span>
+<span class="nc" id="L68">        btnGetSuggestions = findViewById(R.id.btnGetSuggestions);</span>
+<span class="nc" id="L69">        questionsLayout = findViewById(R.id.questionsLayout);</span>
+<span class="nc" id="L70">        answerTextView = findViewById(R.id.answerTextView);</span>
+
+        // Retrieve weather data passed from DetailsActivity
+<span class="nc" id="L73">        locationName = getIntent().getStringExtra(&quot;locationName&quot;);</span>
+<span class="nc" id="L74">        timeInfo = getIntent().getStringExtra(&quot;timeInfo&quot;);</span>
+<span class="nc" id="L75">        weatherDescription = getIntent().getStringExtra(&quot;description&quot;);</span>
+<span class="nc" id="L76">        temperature = getIntent().getStringExtra(&quot;temperature&quot;);</span>
+<span class="nc" id="L77">        humidity = getIntent().getStringExtra(&quot;humidity&quot;);</span>
+<span class="nc" id="L78">        pressure = getIntent().getStringExtra(&quot;pressure&quot;);</span>
+<span class="nc" id="L79">        wind = getIntent().getStringExtra(&quot;wind&quot;);</span>
+<span class="nc" id="L80">        cloudCover = getIntent().getStringExtra(&quot;cloudCover&quot;);</span>
+<span class="nc" id="L81">        realFeel = getIntent().getStringExtra(&quot;realfeel&quot;);</span>
+
+
+        // Enable the Up (back) arrow
+<span class="nc bnc" id="L85" title="All 2 branches missed.">        if (getSupportActionBar() != null) {</span>
+<span class="nc" id="L86">            getSupportActionBar().setDisplayHomeAsUpEnabled(true);</span>
+<span class="nc" id="L87">            getSupportActionBar().setDisplayShowHomeEnabled(true); // Optional</span>
+        }
+
+        // Build a default prompt based on the weather details.
+        // It includes all available data.
+<span class="nc" id="L92">        String defaultPrompt = &quot;Based on the following weather data:\n&quot; +</span>
+                &quot;Location: &quot; + locationName + &quot;\n&quot; +
+                &quot;Time: &quot; + timeInfo + &quot;\n&quot; +
+                &quot;Weather: &quot; + weatherDescription + &quot;\n&quot; +
+                &quot;Temperature: &quot; + temperature + &quot;\n&quot; +
+                &quot;Real Feel :&quot; + realFeel + &quot;\n&quot; +
+                &quot;Humidity: &quot; + humidity + &quot;\n&quot; +
+                &quot;Pressure: &quot; + pressure + &quot;\n&quot; +
+                &quot;Wind: &quot; + wind + &quot;\n&quot; +
+                &quot;Cloud Cover :&quot; +cloudCover+&quot;\n\n&quot;+
+                &quot;What insightful questions could a user ask about this weather? &quot;;
+<span class="nc" id="L103">        promptEditText.setText(defaultPrompt);</span>
+
+        // Set the button click listener to get suggested questions
+<span class="nc" id="L106">        btnGetSuggestions.setOnClickListener(view -&gt; handleGeminiButtonClick());</span>
+<span class="nc" id="L107">    }</span>
+
+    /**
+     * Sends a prompt to GeminiService and displays suggested questions in button form.
+     * Handles both async and fallback sync calls with error handling.
+     */
+    private void handleGeminiButtonClick() {
+        // Get the current prompt text from promptEditText
+<span class="nc" id="L115">        String currentText = promptEditText.getText().toString();</span>
+
+<span class="nc" id="L117">        String promptText = currentText + &quot;Return the answer in JSON format like {\&quot;questions\&quot;: [\&quot;Question 1\&quot;, \&quot;Question 2\&quot;]}.&quot;;</span>
+
+<span class="nc bnc" id="L119" title="All 2 branches missed.">        if (promptText.isEmpty()) {</span>
+<span class="nc" id="L120">            Toast.makeText(WeatherInsightsActivity.this, &quot;Please enter a prompt first&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L121">            return;</span>
+        }
+       // Toast.makeText(WeatherInsightsActivity.this, &quot;Sending request to Gemini...&quot;, Toast.LENGTH_SHORT).show();
+
+        // Use a background thread for the Gemini API call
+<span class="nc" id="L126">        new Thread(() -&gt; {</span>
+            try {
+<span class="nc" id="L128">                GeminiService geminiService = GeminiService.getInstance();</span>
+<span class="nc" id="L129">                Log.d(&quot;GeminiDebug&quot;, &quot;Sending prompt to Gemini: &quot; + promptText);</span>
+<span class="nc" id="L130">                Future&lt;String&gt; responseFuture = geminiService.sendPromptAsync(promptText);</span>
+<span class="nc" id="L131">                final String response = responseFuture.get();</span>
+<span class="nc bnc" id="L132" title="All 2 branches missed.">                Log.d(&quot;GeminiDebug&quot;, &quot;Response received: &quot; + (response != null ? response : &quot;null&quot;));</span>
+<span class="nc" id="L133">                runOnUiThread(() -&gt; {</span>
+<span class="nc bnc" id="L134" title="All 4 branches missed.">                    if (response != null &amp;&amp; !response.isEmpty()) {</span>
+                        // Parse JSON and create clickable question buttons
+<span class="nc" id="L136">                        parseAndDisplayQuestions(response);</span>
+                    } else {
+<span class="nc" id="L138">                        String directResponse = geminiService.sendPrompt(promptText);</span>
+<span class="nc" id="L139">                        String errorMessage = &quot;Error: No response from Gemini&quot;;</span>
+<span class="nc bnc" id="L140" title="All 2 branches missed.">                        if (directResponse == null) {</span>
+<span class="nc" id="L141">                            Log.e(&quot;GeminiDebug&quot;, &quot;Direct API call also returned null&quot;);</span>
+                        } else {
+<span class="nc" id="L143">                            Log.e(&quot;GeminiDebug&quot;, &quot;Direct API call returned: &quot; + directResponse);</span>
+<span class="nc" id="L144">                            errorMessage += &quot;\nDirect response: &quot; + directResponse;</span>
+                        }
+<span class="nc" id="L146">                        Toast.makeText(WeatherInsightsActivity.this, errorMessage, Toast.LENGTH_LONG).show();</span>
+<span class="nc" id="L147">                        Log.e(&quot;GeminiDebug&quot;, errorMessage);</span>
+                    }
+<span class="nc" id="L149">                });</span>
+<span class="nc" id="L150">            } catch (ExecutionException e) {</span>
+<span class="nc" id="L151">                final String errorMsg = &quot;ExecutionException: &quot; + e.getMessage() +</span>
+<span class="nc bnc" id="L152" title="All 2 branches missed.">                        (e.getCause() != null ? &quot;\nCause: &quot; + e.getCause().getMessage() : &quot;&quot;);</span>
+<span class="nc" id="L153">                Log.e(&quot;GeminiDebug&quot;, errorMsg, e);</span>
+<span class="nc" id="L154">                runOnUiThread(() -&gt; Toast.makeText(WeatherInsightsActivity.this, &quot;Error: &quot; + errorMsg, Toast.LENGTH_LONG).show());</span>
+<span class="nc" id="L155">            } catch (InterruptedException e) {</span>
+<span class="nc" id="L156">                final String errorMsg = &quot;InterruptedException: &quot; + e.getMessage();</span>
+<span class="nc" id="L157">                Log.e(&quot;GeminiDebug&quot;, errorMsg, e);</span>
+<span class="nc" id="L158">                runOnUiThread(() -&gt; Toast.makeText(WeatherInsightsActivity.this, &quot;Error: &quot; + errorMsg, Toast.LENGTH_LONG).show());</span>
+<span class="nc" id="L159">            } catch (Exception e) {</span>
+<span class="nc" id="L160">                final String errorMsg = &quot;Unexpected error: &quot; + e.getClass().getName() + &quot; - &quot; + e.getMessage();</span>
+<span class="nc" id="L161">                Log.e(&quot;GeminiDebug&quot;, errorMsg, e);</span>
+<span class="nc" id="L162">                runOnUiThread(() -&gt; Toast.makeText(WeatherInsightsActivity.this, &quot;Error: &quot; + errorMsg, Toast.LENGTH_LONG).show());</span>
+<span class="nc" id="L163">            }</span>
+<span class="nc" id="L164">        }).start();</span>
+<span class="nc" id="L165">    }</span>
+
+    /**
+     * Removes markdown code fences (e.g., ```json) from Gemini response if present.
+     *
+     * @param response The raw Gemini response.
+     * @return Cleaned JSON string without markdown formatting.
+     */
+    private String cleanJsonResponse(String response) {
+<span class="nc bnc" id="L174" title="All 2 branches missed.">        if (response == null) return null;</span>
+<span class="nc" id="L175">        String cleaned = response.trim();</span>
+        // Remove starting markdown fence if present
+<span class="nc bnc" id="L177" title="All 2 branches missed.">        if (cleaned.startsWith(&quot;```json&quot;)) {</span>
+<span class="nc" id="L178">            int firstNewline = cleaned.indexOf(&quot;\n&quot;);</span>
+<span class="nc bnc" id="L179" title="All 2 branches missed.">            if (firstNewline != -1) {</span>
+<span class="nc" id="L180">                cleaned = cleaned.substring(firstNewline).trim();</span>
+            }
+        }
+        // Remove ending markdown fence if present
+<span class="nc bnc" id="L184" title="All 2 branches missed.">        if (cleaned.endsWith(&quot;```&quot;)) {</span>
+<span class="nc" id="L185">            int lastIndex = cleaned.lastIndexOf(&quot;```&quot;);</span>
+<span class="nc bnc" id="L186" title="All 2 branches missed.">            if (lastIndex != -1) {</span>
+<span class="nc" id="L187">                cleaned = cleaned.substring(0, lastIndex).trim();</span>
+            }
+        }
+<span class="nc" id="L190">        return cleaned;</span>
+    }
+
+    /**
+     * Parses the Gemini JSON response and dynamically creates question buttons.
+     *
+     * @param jsonResponse The raw JSON string containing suggested questions.
+     */
+    private void parseAndDisplayQuestions(String jsonResponse) {
+        try {
+            // Clean up the response to remove markdown code fences if present
+<span class="nc" id="L201">            String cleanedResponse = cleanJsonResponse(jsonResponse);</span>
+<span class="nc" id="L202">            Log.d(&quot;GeminiDebug&quot;, &quot;Cleaned response: &quot; + cleanedResponse);</span>
+
+            // Parse the cleaned string into a JSONObject
+<span class="nc" id="L205">            org.json.JSONObject obj = new org.json.JSONObject(cleanedResponse);</span>
+<span class="nc" id="L206">            org.json.JSONArray questionsArray = obj.getJSONArray(&quot;questions&quot;);</span>
+
+            // Clear any existing question buttons
+<span class="nc" id="L209">            questionsLayout.removeAllViews();</span>
+
+            // Dynamically create a button for each question
+<span class="nc bnc" id="L212" title="All 2 branches missed.">            for (int i = 0; i &lt; questionsArray.length(); i++) {</span>
+<span class="nc" id="L213">                String question = questionsArray.getString(i);</span>
+<span class="nc" id="L214">                Button questionButton = new Button(this);</span>
+<span class="nc" id="L215">                questionButton.setText(question);</span>
+                // Set onClick to request a detailed answer
+<span class="nc" id="L217">                questionButton.setOnClickListener(v -&gt; askLLMForAnswer(question));</span>
+<span class="nc" id="L218">                questionsLayout.addView(questionButton);</span>
+            }
+<span class="nc" id="L220">        } catch (org.json.JSONException e) {</span>
+<span class="nc" id="L221">            Log.e(&quot;GeminiDebug&quot;, &quot;JSON parsing error: &quot; + e.getMessage());</span>
+           // Toast.makeText(this, &quot;Error parsing suggestions.&quot;, Toast.LENGTH_SHORT).show();
+<span class="nc" id="L223">        }</span>
+<span class="nc" id="L224">    }</span>
+
+    /**
+     * Sends a detailed prompt including selected question and weather details to Gemini.
+     *
+     * @param selectedQuestion The question clicked by the user.
+     */
+    private void askLLMForAnswer(String selectedQuestion) {
+        // Build a prompt including all weather details and the selected question.
+<span class="nc" id="L233">        String detailedPrompt = &quot;Based on the following weather details:\n&quot; +</span>
+                &quot;Location: &quot; + locationName + &quot;\n&quot; +
+                &quot;Time: &quot; + timeInfo + &quot;\n&quot; +
+                &quot;Weather: &quot; + weatherDescription + &quot;\n&quot; +
+                &quot;Temperature: &quot; + temperature + &quot;\n&quot; +
+                &quot;Humidity: &quot; + humidity + &quot;\n&quot; +
+                &quot;Pressure: &quot; + pressure + &quot;\n&quot; +
+                &quot;Wind: &quot; + wind + &quot;\n\n&quot; +
+                &quot;User question: &quot; + selectedQuestion + &quot;\n&quot; +
+                &quot;Please provide a detailed answer.&quot;;
+        //Toast.makeText(this, &quot;Sending detailed request to Gemini...&quot;, Toast.LENGTH_SHORT).show();
+
+<span class="nc" id="L245">        new Thread(() -&gt; {</span>
+            try {
+<span class="nc" id="L247">                GeminiService geminiService = GeminiService.getInstance();</span>
+<span class="nc" id="L248">                Future&lt;String&gt; answerFuture = geminiService.sendPromptAsync(detailedPrompt);</span>
+<span class="nc" id="L249">                final String answer = answerFuture.get();</span>
+<span class="nc" id="L250">                runOnUiThread(() -&gt; {</span>
+<span class="nc bnc" id="L251" title="All 4 branches missed.">                    if (answer != null &amp;&amp; !answer.isEmpty()) {</span>
+<span class="nc" id="L252">                        answerTextView.setText(answer);</span>
+                    } else {
+<span class="nc" id="L254">                        Toast.makeText(WeatherInsightsActivity.this, &quot;No answer received from Gemini.&quot;, Toast.LENGTH_LONG).show();</span>
+                    }
+<span class="nc" id="L256">                });</span>
+<span class="nc" id="L257">            } catch (ExecutionException e) {</span>
+<span class="nc" id="L258">                final String errorMsg = &quot;ExecutionException: &quot; + e.getMessage() +</span>
+<span class="nc bnc" id="L259" title="All 2 branches missed.">                        (e.getCause() != null ? &quot;\nCause: &quot; + e.getCause().getMessage() : &quot;&quot;);</span>
+<span class="nc" id="L260">                Log.e(&quot;GeminiDebug&quot;, errorMsg, e);</span>
+<span class="nc" id="L261">                runOnUiThread(() -&gt; Toast.makeText(WeatherInsightsActivity.this, &quot;Error: &quot; + errorMsg, Toast.LENGTH_LONG).show());</span>
+<span class="nc" id="L262">            } catch (InterruptedException e) {</span>
+<span class="nc" id="L263">                final String errorMsg = &quot;InterruptedException: &quot; + e.getMessage();</span>
+<span class="nc" id="L264">                Log.e(&quot;GeminiDebug&quot;, errorMsg, e);</span>
+<span class="nc" id="L265">                runOnUiThread(() -&gt; Toast.makeText(WeatherInsightsActivity.this, &quot;Error: &quot; + errorMsg, Toast.LENGTH_LONG).show());</span>
+<span class="nc" id="L266">            } catch (Exception e) {</span>
+<span class="nc" id="L267">                final String errorMsg = &quot;Unexpected error: &quot; + e.getClass().getName() + &quot; - &quot; + e.getMessage();</span>
+<span class="nc" id="L268">                Log.e(&quot;GeminiDebug&quot;, errorMsg, e);</span>
+<span class="nc" id="L269">                runOnUiThread(() -&gt; Toast.makeText(WeatherInsightsActivity.this, &quot;Error: &quot; + errorMsg, Toast.LENGTH_LONG).show());</span>
+<span class="nc" id="L270">            }</span>
+<span class="nc" id="L271">        }).start();</span>
+<span class="nc" id="L272">    }</span>
+
+
+    /**
+     * Handles click events on views in this activity.
+     * Currently unused but required by {@link View.OnClickListener}.
+     *
+     * @param view The clicked view.
+     */
+    @Override
+    public void onClick(View view) {
+
+<span class="nc" id="L284">    }</span>
+
+    /**
+     * Handles back navigation when the up button is clicked.
+     *
+     * @param item The selected menu item.
+     * @return true if the up button was handled.
+     */
+    @Override
+    public boolean onOptionsItemSelected(@NonNull MenuItem item) {
+<span class="nc bnc" id="L294" title="All 2 branches missed.">        if (item.getItemId() == android.R.id.home) {</span>
+<span class="nc" id="L295">            onBackPressed(); // Finish the activity and return to the previous screen.</span>
+<span class="nc" id="L296">            return true;</span>
+        }
+<span class="nc" id="L298">        return super.onOptionsItemSelected(item);</span>
+    }
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.8.202204050719</span>Generated by the Android Gradle plugin 8.2.1</div></body></html>

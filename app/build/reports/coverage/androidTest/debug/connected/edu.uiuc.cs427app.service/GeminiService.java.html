@@ -1,0 +1,176 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>GeminiService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">edu.uiuc.cs427app.service</a> &gt; <span class="el_source">GeminiService.java</span></div><h1>GeminiService.java</h1><pre class="source lang-java linenums">package edu.uiuc.cs427app.service;
+
+import android.util.Log;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+
+import edu.uiuc.cs427app.BuildConfig;
+import okhttp3.MediaType;
+import okhttp3.OkHttpClient;
+import okhttp3.Request;
+import okhttp3.RequestBody;
+import okhttp3.Response;
+
+/**
+ * Singleton service for communicating with the Gemini generative language API.
+ * &lt;p&gt;
+ * Provides methods to send user prompts to Gemini, both synchronously and asynchronously,
+ * and parse the resulting response.
+ */
+public class GeminiService {
+    /** Tag for logging errors and debug information. */
+    private static final String TAG = &quot;GeminiService&quot;;
+
+    /** Gemini API endpoint URL. */
+    private static final String BASE_URL = &quot;https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent&quot;;
+
+    /** Shared OkHttp client for sending requests. */
+<span class="nc" id="L37">    private static final OkHttpClient client = new OkHttpClient();</span>
+
+    /** Media type for JSON requests. */
+<span class="nc" id="L40">    private static final MediaType JSON = MediaType.get(&quot;application/json; charset=utf-8&quot;);</span>
+
+    /** Thread pool for handling async requests. */
+<span class="nc" id="L43">    private static final ExecutorService executor = Executors.newCachedThreadPool();</span>
+
+    /** Singleton instance. */
+    private static GeminiService instance;
+
+    /**
+     * Private constructor to enforce singleton pattern.
+     */
+    private GeminiService() {
+        // Private constructor for singleton
+    }
+
+    /**
+     * Returns the singleton instance of GeminiService.
+     *
+     * @return Singleton instance.
+     */
+    public static synchronized GeminiService getInstance() {
+<span class="nc bnc" id="L61" title="All 2 branches missed.">        if (instance == null) {</span>
+<span class="nc" id="L62">            instance = new GeminiService();</span>
+        }
+<span class="nc" id="L64">        return instance;</span>
+    }
+
+    /**
+     * Send a prompt to Gemini API synchronously
+     * @param prompt The prompt to send
+     * @return The response from Gemini or null if there's an error
+     */
+    public String sendPrompt(String prompt) {
+        try {
+<span class="nc" id="L74">            JsonObject jsonRequest = buildRequestJson(prompt);</span>
+<span class="nc" id="L75">            RequestBody body = RequestBody.create(jsonRequest.toString(), JSON);</span>
+
+<span class="nc" id="L77">            Request request = new Request.Builder()</span>
+<span class="nc" id="L78">                    .url(BASE_URL + &quot;?key=&quot; + BuildConfig.GEMINI_API_KEY)</span>
+<span class="nc" id="L79">                    .post(body)</span>
+<span class="nc" id="L80">                    .build();</span>
+
+<span class="nc" id="L82">            try (Response response = client.newCall(request).execute()) {</span>
+<span class="nc bnc" id="L83" title="All 2 branches missed.">                if (!response.isSuccessful()) {</span>
+<span class="nc" id="L84">                    Log.e(TAG, &quot;API call failed: &quot; + response.code() + &quot; - &quot; + response.message());</span>
+<span class="nc bnc" id="L85" title="All 2 branches missed.">                    if (response.body() != null) {</span>
+<span class="nc" id="L86">                        Log.e(TAG, &quot;Error response: &quot; + response.body().string());</span>
+                    }
+<span class="nc" id="L88">                    return null;</span>
+                }
+
+<span class="nc bnc" id="L91" title="All 2 branches missed.">                if (response.body() == null) {</span>
+<span class="nc" id="L92">                    return null;</span>
+                }
+
+<span class="nc" id="L95">                String responseData = response.body().string();</span>
+<span class="nc" id="L96">                return parseResponse(responseData);</span>
+<span class="nc bnc" id="L97" title="All 4 branches missed.">            }</span>
+<span class="nc" id="L98">        } catch (Exception e) {</span>
+<span class="nc" id="L99">            Log.e(TAG, &quot;Error sending prompt to Gemini&quot;, e);</span>
+<span class="nc" id="L100">            return null;</span>
+        }
+    }
+
+    /**
+     * Send a prompt to Gemini API asynchronously
+     * @param prompt The prompt to send
+     * @return A Future that will contain the response
+     */
+    public Future&lt;String&gt; sendPromptAsync(String prompt) {
+<span class="nc" id="L110">        return executor.submit(new Callable&lt;String&gt;() {</span>
+            @Override
+            public String call() {
+<span class="nc" id="L113">                return sendPrompt(prompt);</span>
+            }
+        });
+    }
+
+    /**
+     * Builds the JSON object required by the Gemini API from the given prompt.
+     *
+     * @param prompt The prompt string to include in the request.
+     * @return A JSON object representing the API request body.
+     */
+    private JsonObject buildRequestJson(String prompt) {
+<span class="nc" id="L125">        JsonObject jsonRequest = new JsonObject();</span>
+
+        // Create contents array with text part
+<span class="nc" id="L128">        JsonArray contents = new JsonArray();</span>
+<span class="nc" id="L129">        JsonObject content = new JsonObject();</span>
+<span class="nc" id="L130">        JsonArray parts = new JsonArray();</span>
+<span class="nc" id="L131">        JsonObject part = new JsonObject();</span>
+
+<span class="nc" id="L133">        part.addProperty(&quot;text&quot;, prompt);</span>
+<span class="nc" id="L134">        parts.add(part);</span>
+
+<span class="nc" id="L136">        content.add(&quot;parts&quot;, parts);</span>
+<span class="nc" id="L137">        contents.add(content);</span>
+
+<span class="nc" id="L139">        jsonRequest.add(&quot;contents&quot;, contents);</span>
+
+<span class="nc" id="L141">        return jsonRequest;</span>
+    }
+
+    /**
+     * Parses the JSON response returned by the Gemini API.
+     *
+     * @param jsonResponse The raw JSON string returned by the API.
+     * @return The text response from the &quot;parts&quot; section, or {@code null} if parsing fails.
+     */
+    private String parseResponse(String jsonResponse) {
+        try {
+<span class="nc" id="L152">            JSONObject responseJson = new JSONObject(jsonResponse);</span>
+
+<span class="nc bnc" id="L154" title="All 2 branches missed.">            if (responseJson.has(&quot;candidates&quot;)) {</span>
+<span class="nc" id="L155">                JSONObject content = responseJson</span>
+<span class="nc" id="L156">                        .getJSONArray(&quot;candidates&quot;)</span>
+<span class="nc" id="L157">                        .getJSONObject(0)</span>
+<span class="nc" id="L158">                        .getJSONObject(&quot;content&quot;);</span>
+
+<span class="nc bnc" id="L160" title="All 2 branches missed.">                if (content.has(&quot;parts&quot;)) {</span>
+<span class="nc" id="L161">                    return content</span>
+<span class="nc" id="L162">                            .getJSONArray(&quot;parts&quot;)</span>
+<span class="nc" id="L163">                            .getJSONObject(0)</span>
+<span class="nc" id="L164">                            .getString(&quot;text&quot;);</span>
+                }
+            }
+
+<span class="nc" id="L168">            Log.e(TAG, &quot;Unexpected response format: &quot; + jsonResponse);</span>
+<span class="nc" id="L169">            return null;</span>
+<span class="nc" id="L170">        } catch (JSONException e) {</span>
+<span class="nc" id="L171">            Log.e(TAG, &quot;Error parsing response&quot;, e);</span>
+<span class="nc" id="L172">            return null;</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.8.202204050719</span>Generated by the Android Gradle plugin 8.2.1</div></body></html>

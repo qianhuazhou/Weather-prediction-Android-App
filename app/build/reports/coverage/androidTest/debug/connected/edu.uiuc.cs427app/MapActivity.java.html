@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MapActivity.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">edu.uiuc.cs427app</a> &gt; <span class="el_source">MapActivity.java</span></div><h1>MapActivity.java</h1><pre class="source lang-java linenums">package edu.uiuc.cs427app;
+
+import androidx.annotation.NonNull;
+import androidx.appcompat.app.AppCompatActivity;
+import android.location.Address;
+import android.location.Geocoder;
+import android.os.Bundle;
+import android.util.Log;
+import android.view.MenuItem;
+import android.widget.Toolbar;
+import com.google.android.gms.maps.CameraUpdateFactory;
+import com.google.android.gms.maps.GoogleMap;
+import com.google.android.gms.maps.OnMapReadyCallback;
+import com.google.android.gms.maps.SupportMapFragment;
+import com.google.android.gms.maps.model.LatLng;
+import com.google.android.gms.maps.model.MarkerOptions;
+import java.io.IOException;
+import java.util.List;
+import java.util.Locale;
+
+
+/**
+ * Activity that displays a Google Map with a marker at a specific location.
+ * &lt;p&gt;
+ * The location is passed via Intent extras, including the city name, latitude, and longitude.
+ * A marker is added to the map, and the camera zooms to that location.
+ */
+<span class="fc" id="L28">public class MapActivity extends AppCompatActivity implements OnMapReadyCallback {</span>
+
+    private GoogleMap mMap;
+    private  String city;
+    private double latitude;
+    private double longitude;
+
+    /**
+     * Initializes the activity and sets up the Google Map fragment.
+     * Retrieves the city name and coordinates from the intent.
+     *
+     * @param savedInstanceState If the activity is being re-initialized after previously
+     *                           being shut down, this contains the data it most recently supplied.
+     */
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+<span class="fc" id="L44">        super.onCreate(savedInstanceState);</span>
+<span class="fc" id="L45">        setContentView(R.layout.activity_maps); // Ensure this matches your XML filename</span>
+
+        // getting the city ,longitude and latitude from the intent
+<span class="fc" id="L48">        city = getIntent().getStringExtra(&quot;locationName&quot;);</span>
+<span class="fc" id="L49">        latitude = getIntent().getDoubleExtra(&quot;latitude&quot;, 0.0);</span>
+<span class="fc" id="L50">        longitude = getIntent().getDoubleExtra(&quot;longitude&quot;, 0.0);</span>
+
+        // Enable the Up (back) arrow
+<span class="pc bpc" id="L53" title="1 of 2 branches missed.">        if (getSupportActionBar() != null) {</span>
+<span class="fc" id="L54">            getSupportActionBar().setDisplayHomeAsUpEnabled(true);</span>
+<span class="fc" id="L55">            getSupportActionBar().setDisplayShowHomeEnabled(true); // Optional</span>
+        }
+
+        // Initialize the map fragment
+<span class="fc" id="L59">        SupportMapFragment mapFragment = (SupportMapFragment)</span>
+<span class="fc" id="L60">                getSupportFragmentManager().findFragmentById(R.id.map);</span>
+<span class="pc bpc" id="L61" title="1 of 2 branches missed.">        if (mapFragment != null) {</span>
+<span class="fc" id="L62">            mapFragment.getMapAsync(this);</span>
+        }
+<span class="fc" id="L64">    }</span>
+
+    /**
+     * Called when the Google Map is ready to be used.
+     * Adds a marker at the provided latitude and longitude, and zooms in on the location.
+     *
+     * @param googleMap The GoogleMap object provided by the callback.
+     */
+    @Override
+    public void onMapReady(GoogleMap googleMap) {
+<span class="fc" id="L74">        mMap = googleMap;</span>
+
+        // Enable built-in zoom controls
+<span class="fc" id="L77">        mMap.getUiSettings().setZoomControlsEnabled(true);</span>
+
+        // Optional: Enable zoom gestures (pinch to zoom)
+<span class="fc" id="L80">        mMap.getUiSettings().setZoomGesturesEnabled(true);</span>
+
+        //getting the latLan object to draw/position on the map
+<span class="fc" id="L83">        LatLng cityLocation = new LatLng(latitude, longitude);</span>
+<span class="fc" id="L84">        mMap.addMarker(new MarkerOptions().position(cityLocation).title(city +&quot;,&quot; +latitude+&quot;,&quot; +longitude ));</span>
+
+        //moves and zooms the Google Map camera to a
+        // specific latitude and longitude with Zoom Level 12
+<span class="fc" id="L88">        mMap.moveCamera(CameraUpdateFactory.newLatLngZoom(cityLocation, 12));</span>
+
+<span class="fc" id="L90">    }</span>
+
+
+    /**
+     * Handles the action bar's up/back button.
+     *
+     * @param item The selected menu item.
+     * @return true if the item was handled, false otherwise.
+     */
+    @Override
+    public boolean onOptionsItemSelected(@NonNull MenuItem item) {
+<span class="nc bnc" id="L101" title="All 2 branches missed.">        if (item.getItemId() == android.R.id.home) {</span>
+<span class="nc" id="L102">            onBackPressed(); // Navigate back when the up arrow is pressed</span>
+<span class="nc" id="L103">            return true;</span>
+        }
+<span class="nc" id="L105">        return super.onOptionsItemSelected(item);</span>
+    }
+}
+
+
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.8.202204050719</span>Generated by the Android Gradle plugin 8.2.1</div></body></html>

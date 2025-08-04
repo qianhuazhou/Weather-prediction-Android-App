@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+             android:layout_width="match_parent"
+             android:layout_height="match_parent">
+
+    <LinearLayout
+        xmlns:android="http://schemas.android.com/apk/res/android"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:padding="16dp" >
+
+        <!-- Title: "Add City" -->
+        <TextView
+            android:id="@+id/textViewAddCityTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Add City"
+            android:textSize="24sp"
+            android:textStyle="bold"
+            android:layout_marginBottom="20dp" />
+
+        <!-- Text box for city input -->
+        <EditText
+            android:id="@+id/editTextCityName"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Enter city name"
+            android:inputType="textCapWords"
+            android:layout_marginBottom="20dp" />
+
+        <!-- Button to save city -->
+        <Button
+            android:id="@+id/buttonSaveCity"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Save City" />
+
+    </LinearLayout>
+</androidx.constraintlayout.widget.ConstraintLayout>

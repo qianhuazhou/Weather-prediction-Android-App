@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MyDatabaseHelper.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">edu.uiuc.cs427app</a> &gt; <span class="el_source">MyDatabaseHelper.java</span></div><h1>MyDatabaseHelper.java</h1><pre class="source lang-java linenums">package edu.uiuc.cs427app;
+
+import android.content.Context;
+import android.database.sqlite.SQLiteDatabase;
+import android.database.sqlite.SQLiteOpenHelper;
+/**
+ * Helper class to manage creation and version management of the local SQLite database.
+ * &lt;p&gt;
+ * This database stores user accounts, user settings, and user-selected cities.
+ */
+public class MyDatabaseHelper extends SQLiteOpenHelper {
+    private static final int DATABASE_VERSION = 1;
+
+    // Table Names
+    public static final String TABLE_USERS = &quot;users&quot;;
+    public static final String TABLE_USER_SETTINGS = &quot;user_settings&quot;;
+    public static final String TABLE_USER_CITIES = &quot;users_cities&quot;;
+
+    // Column Names (Users)
+    public static final String COLUMN_USER_ID = &quot;id&quot;;
+    public static final String COLUMN_USERNAME = &quot;username&quot;;
+    public static final String COLUMN_EMAIL = &quot;email&quot;;
+    public static final String COLUMN_HASHED_PASSWORD = &quot;hashed_password&quot;;
+    public static final String COLUMN_SETTINGS = &quot;settings&quot;;
+
+    // Column Names (User Settings)
+    public static final String COLUMN_SETTING_USER_ID = &quot;user_id&quot;;
+    public static final String COLUMN_THEME = &quot;theme&quot;;
+
+    // Column Names (User Cities)
+    public static final String COLUMN_CITY_USER_ID = &quot;user_id&quot;;
+    public static final String COLUMN_CITY_NAME = &quot;name&quot;;
+    public static final String COLUMN_CITY_STATE = &quot;state&quot;;
+    public static final String COLUMN_CITY_COUNTRY = &quot;country&quot;;
+    public static final String COLUMN_CITY_LONGITUDE = &quot;longitude&quot;;
+    public static final String COLUMN_CITY_LATITUDE = &quot;latitude&quot;;
+
+    private static final String CREATE_USER_TABLE_SQL =
+            &quot;CREATE TABLE IF NOT EXISTS &quot; + TABLE_USERS + &quot; (&quot;
+                    + COLUMN_USER_ID + &quot; INTEGER PRIMARY KEY AUTOINCREMENT, &quot;
+                    + COLUMN_USERNAME + &quot; TEXT NOT NULL, &quot;
+                    + COLUMN_EMAIL + &quot; TEXT NOT NULL, &quot;
+                    + COLUMN_HASHED_PASSWORD + &quot; TEXT NOT NULL, &quot;
+                    + COLUMN_SETTINGS + &quot; TEXT&quot;
+                    + &quot;);&quot;;
+
+    private static final String CREATE_USER_SETTINGS_TABLE_SQL =
+            &quot;CREATE TABLE IF NOT EXISTS &quot; + TABLE_USER_SETTINGS + &quot; (&quot;
+                    + COLUMN_SETTING_USER_ID + &quot; TEXT NOT NULL, &quot;
+                    + COLUMN_THEME + &quot; TEXT NOT NULL, &quot;
+                    + &quot;FOREIGN KEY (&quot; + COLUMN_SETTING_USER_ID + &quot;) REFERENCES &quot; + TABLE_USERS + &quot;(&quot; + COLUMN_USER_ID + &quot;) ON DELETE CASCADE&quot;
+                    + &quot;);&quot;;
+
+    private static final String CREATE_USER_CITIES_TABLE_SQL =
+            &quot;CREATE TABLE IF NOT EXISTS &quot; + TABLE_USER_CITIES + &quot; (&quot;
+                    + COLUMN_CITY_USER_ID + &quot; TEXT NOT NULL, &quot;
+                    + COLUMN_CITY_NAME + &quot; TEXT NOT NULL, &quot;
+                    + COLUMN_CITY_STATE + &quot; TEXT, &quot;
+                    + COLUMN_CITY_COUNTRY + &quot; TEXT NOT NULL, &quot;
+                    + COLUMN_CITY_LATITUDE + &quot; REAL NOT NULL, &quot;
+                    + COLUMN_CITY_LONGITUDE + &quot; REAL NOT NULL, &quot;
+                    + &quot;FOREIGN KEY (&quot; + COLUMN_CITY_USER_ID + &quot;) REFERENCES &quot; + TABLE_USERS + &quot;(&quot; + COLUMN_USER_ID + &quot;) ON DELETE CASCADE&quot;
+                    + &quot;);&quot;;
+
+    /**
+     * Constructs a new instance of {@code MyDatabaseHelper}.
+     *
+     * @param context The context to use for locating paths to the database.
+     * @param dbName The database name to use - pass in null to use in-memory
+     */
+    public MyDatabaseHelper(Context context, String dbName) {
+<span class="fc" id="L72">        super(context, dbName, null, DATABASE_VERSION);</span>
+<span class="fc" id="L73">    }</span>
+
+    /**
+     * Called when the database is created for the first time.
+     * Creates the {@code users}, {@code user_settings}, and {@code users_cities} tables.
+     *
+     * @param db The database.
+     */
+    @Override
+    public void onCreate(SQLiteDatabase db) {
+<span class="fc" id="L83">        db.execSQL(CREATE_USER_TABLE_SQL);</span>
+<span class="fc" id="L84">        db.execSQL(CREATE_USER_SETTINGS_TABLE_SQL);</span>
+<span class="fc" id="L85">        db.execSQL(CREATE_USER_CITIES_TABLE_SQL);</span>
+<span class="fc" id="L86">    }</span>
+
+    /**
+     * Called when the database needs to be upgraded.
+     * Drops all existing tables and recreates them.
+     *
+     * @param db         The database.
+     * @param oldVersion The old database version.
+     * @param newVersion The new database version.
+     */
+    @Override
+    public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
+<span class="nc" id="L98">        db.execSQL(&quot;DROP TABLE IF EXISTS &quot; + TABLE_USER_CITIES);</span>
+<span class="nc" id="L99">        db.execSQL(&quot;DROP TABLE IF EXISTS &quot; + TABLE_USER_SETTINGS);</span>
+<span class="nc" id="L100">        db.execSQL(&quot;DROP TABLE IF EXISTS &quot; + TABLE_USERS);</span>
+<span class="nc" id="L101">        onCreate(db);</span>
+<span class="nc" id="L102">    }</span>
+}
+
+
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.8.202204050719</span>Generated by the Android Gradle plugin 8.2.1</div></body></html>

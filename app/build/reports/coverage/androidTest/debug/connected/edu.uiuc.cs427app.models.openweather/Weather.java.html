@@ -1,0 +1,431 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Weather.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">edu.uiuc.cs427app.models.openweather</a> &gt; <span class="el_source">Weather.java</span></div><h1>Weather.java</h1><pre class="source lang-java linenums">package edu.uiuc.cs427app.models.openweather;
+
+import androidx.annotation.NonNull;
+
+import com.google.gson.annotations.SerializedName;
+
+import java.util.ArrayList;
+
+/**
+ * Represents the full weather response from the OpenWeather API.
+ * &lt;p&gt;
+ * This includes geographic coordinates, weather conditions, temperature details,
+ * wind information, and cloud cover.
+ */
+public class Weather {
+
+    /**
+     * This class represents a coordinate with latitude and longitude
+     */
+    public static class Coord {
+        @SerializedName(&quot;lat&quot;)
+        private final Double latitude;
+
+        @SerializedName(&quot;lon&quot;)
+        private final Double longitude;
+
+        /**
+         * Get the longitude of this coordinate
+         * @return the longitude
+         */
+        public Double getLongitude() {
+<span class="nc" id="L32">            return longitude;</span>
+        }
+
+        /**
+         * Get the latitude of this coordinate
+         * @return the latitude
+         */
+        public Double getLatitude() {
+<span class="nc" id="L40">            return latitude;</span>
+        }
+
+        /**
+         * Constructs a Coord object with latitude and longitude.
+         *
+         * @param latitude  The latitude coordinate.
+         * @param longitude The longitude coordinate.
+         */
+<span class="nc" id="L49">        public Coord(Double latitude, Double longitude) {</span>
+<span class="nc" id="L50">            this.latitude = latitude;</span>
+<span class="nc" id="L51">            this.longitude = longitude;</span>
+<span class="nc" id="L52">        }</span>
+
+        @NonNull
+        @Override
+        public String toString() {
+<span class="fc" id="L57">            return &quot;Coord{&quot; +</span>
+                    &quot;latitude=&quot; + latitude +
+                    &quot;, longitude=&quot; + longitude +
+                    '}';
+        }
+    }
+
+    /**
+     * Describes general weather conditions, such as rain, clouds, etc.
+     */
+    public static class WeatherDescription {
+
+        @SerializedName(&quot;id&quot;)
+        private final int id;
+
+        public String getMain() {
+<span class="nc" id="L73">            return main;</span>
+        }
+
+        @SerializedName(&quot;main&quot;)
+        private final String main;
+
+        public String getDescription() {
+<span class="fc" id="L80">            return description;</span>
+        }
+
+        @SerializedName(&quot;description&quot;)
+        private final String description;
+
+        @SerializedName(&quot;icon&quot;)
+        private final String icon;
+
+        public String getIcon() {
+<span class="fc" id="L90">            return icon;</span>
+        }
+
+        public int getId() {
+<span class="nc" id="L94">            return id;</span>
+        }
+
+        /**
+         * Constructs a WeatherDescription object.
+         *
+         * @param id          The weather condition ID.
+         * @param main        The group of weather parameters (e.g., Rain, Clear).
+         * @param description Description of the weather condition.
+         * @param icon        Icon ID for weather visualization.
+         */
+<span class="nc" id="L105">        public WeatherDescription(int id, String main, String description, String icon) {</span>
+<span class="nc" id="L106">            this.id = id;</span>
+<span class="nc" id="L107">            this.main = main;</span>
+<span class="nc" id="L108">            this.description = description;</span>
+<span class="nc" id="L109">            this.icon = icon;</span>
+<span class="nc" id="L110">        }</span>
+
+        @NonNull
+        @Override
+        public String toString() {
+<span class="fc" id="L115">            return &quot;Weather{&quot; +</span>
+                    &quot;id=&quot; + id +
+                    &quot;, main='&quot; + main + '\'' +
+                    &quot;, description='&quot; + description + '\'' +
+                    &quot;, icon='&quot; + icon + '\'' +
+                    '}';
+        }
+    }
+
+
+    /**
+     * Represents detailed temperature and pressure information.
+     */
+    public static class WeatherDetails {
+        @SerializedName(&quot;temp&quot;)
+        private final Double temp;
+
+        @SerializedName(&quot;feels_like&quot;)
+        private final Double feelsLike;
+
+        @SerializedName(&quot;temp_min&quot;)
+        private final Double tempMin;
+
+        @SerializedName(&quot;temp_max&quot;)
+        private final Double tempMax;
+
+        @SerializedName(&quot;pressure&quot;)
+        private final int pressure;
+
+        @SerializedName(&quot;humidity&quot;)
+        private final int humidity;
+
+        /**
+         * Get the actual temperature
+         * @return the actual temperature
+         */
+        public Double getTemp() {
+<span class="fc" id="L152">            return temp;</span>
+        }
+
+        /**
+         * Get the feels like temperature
+         * @return the feels like temperature
+         */
+        public Double getFeelsLike() {
+<span class="fc" id="L160">            return feelsLike;</span>
+        }
+
+        /**
+         * Get the min temperature
+         * @return the min temperature
+         */
+        public Double getTempMin() {
+<span class="nc" id="L168">            return tempMin;</span>
+        }
+
+        /**
+         * Get the max temperature
+         * @return the max temperature
+         */
+        public Double getTempMax() {
+<span class="nc" id="L176">            return tempMax;</span>
+        }
+
+        /**
+         * Get the atmospheric pressure on the sea level, hPa
+         * @return the atmospheric pressure on the sea level in hPa
+         */
+        public int getPressure() {
+<span class="fc" id="L184">            return pressure;</span>
+        }
+
+        /**
+         * Get the humidity percentage
+         * @return the humidity percentage
+         */
+        public int getHumidity() {
+<span class="fc" id="L192">            return humidity;</span>
+        }
+
+        /**
+         * Get the atmospheric pressure on the sea level, hPa
+         * @return the atmospheric pressure on the sea level, hPa
+         */
+        public int getSeaLevel() {
+<span class="nc" id="L200">            return seaLevel;</span>
+        }
+
+        /**
+         * Get the atmospheric pressure on the ground level, hPa
+         * @return the atmospheric pressure on the ground level, hPa
+         */
+        public int getGroundLevel() {
+<span class="nc" id="L208">            return groundLevel;</span>
+        }
+
+        /**
+         * Constructs a WeatherDetails object.
+         *
+         * @param temp        Actual temperature.
+         * @param feelsLike   Perceived temperature.
+         * @param tempMin     Minimum temperature.
+         * @param tempMax     Maximum temperature.
+         * @param pressure    Atmospheric pressure.
+         * @param humidity    Humidity percentage.
+         * @param seaLevel    Sea level pressure.
+         * @param groundLevel Ground level pressure.
+         */
+<span class="nc" id="L223">        public WeatherDetails(Double temp, Double feelsLike, Double tempMin, Double tempMax, int pressure, int humidity, int seaLevel, int groundLevel) {</span>
+<span class="nc" id="L224">            this.temp = temp;</span>
+<span class="nc" id="L225">            this.feelsLike = feelsLike;</span>
+<span class="nc" id="L226">            this.tempMin = tempMin;</span>
+<span class="nc" id="L227">            this.tempMax = tempMax;</span>
+<span class="nc" id="L228">            this.pressure = pressure;</span>
+<span class="nc" id="L229">            this.humidity = humidity;</span>
+<span class="nc" id="L230">            this.seaLevel = seaLevel;</span>
+<span class="nc" id="L231">            this.groundLevel = groundLevel;</span>
+<span class="nc" id="L232">        }</span>
+
+        @SerializedName(&quot;sea_level&quot;)
+        private final int seaLevel;
+
+        @SerializedName(&quot;grnd_level&quot;)
+        private final int groundLevel;
+
+        @NonNull
+        @Override
+        public String toString() {
+<span class="fc" id="L243">            return &quot;WeatherDetails{&quot; +</span>
+                    &quot;temp=&quot; + temp +
+                    &quot;, feelsLike=&quot; + feelsLike +
+                    &quot;, tempMin=&quot; + tempMin +
+                    &quot;, tempMax=&quot; + tempMax +
+                    &quot;, pressure=&quot; + pressure +
+                    &quot;, humidity=&quot; + humidity +
+                    &quot;, seaLevel=&quot; + seaLevel +
+                    &quot;, groundLevel=&quot; + groundLevel +
+                    '}';
+        }
+    }
+
+    public static class Clouds {
+        @SerializedName(&quot;all&quot;)
+        private final int cloudiness;
+
+        /**
+         * Constructs a Clouds object.
+         *
+         * @param cloudiness Cloudiness percentage.
+         */
+<span class="nc" id="L265">        public Clouds(int cloudiness) {</span>
+<span class="nc" id="L266">            this.cloudiness = cloudiness;</span>
+<span class="nc" id="L267">        }</span>
+
+        public int getCloudiness() {
+<span class="fc" id="L270">            return cloudiness;</span>
+        }
+
+        @NonNull
+        @Override
+        public String toString() {
+<span class="fc" id="L276">            return &quot;Clouds{&quot; +</span>
+                    &quot;cloudiness=&quot; + cloudiness +
+                    '}';
+        }
+    }
+
+    /**
+     * Represents wind speed and direction details.
+     */
+    public static class WindDetails {
+        @SerializedName(&quot;speed&quot;)
+        private final Double speed;
+
+        @SerializedName(&quot;deg&quot;)
+        private final int directionDegrees;
+
+        @SerializedName(&quot;gust&quot;)
+        private final Double gust;
+
+        /**
+         * Get the wind speed
+         * @return the wind speed
+         */
+        public Double getSpeed() {
+<span class="fc" id="L300">            return speed;</span>
+        }
+
+        /**
+         * Get the direction of the wind in degrees
+         * @return the direction of the wind in degrees
+         */
+        public int getDirectionDegrees() {
+<span class="nc" id="L308">            return directionDegrees;</span>
+        }
+
+        /**
+         * Get the wind gust
+         * @return the wind gust
+         */
+        public Double getGust() {
+<span class="nc" id="L316">            return gust;</span>
+        }
+
+        /**
+         * Constructs a WindDetails object.
+         *
+         * @param speed            Wind speed.
+         * @param directionDegrees Wind direction in degrees.
+         * @param gust             Wind gust.
+         */
+<span class="nc" id="L326">        public WindDetails(Double speed, int directionDegrees, Double gust) {</span>
+<span class="nc" id="L327">            this.speed = speed;</span>
+<span class="nc" id="L328">            this.directionDegrees = directionDegrees;</span>
+<span class="nc" id="L329">            this.gust = gust;</span>
+<span class="nc" id="L330">        }</span>
+
+        @NonNull
+        @Override
+        public String toString() {
+<span class="fc" id="L335">            return &quot;WindDetails{&quot; +</span>
+                    &quot;speed=&quot; + speed +
+                    &quot;, directionDegrees=&quot; + directionDegrees +
+                    &quot;, gust=&quot; + gust +
+                    '}';
+        }
+    }
+
+    /**
+     * Returns the coordinates of the location.
+     *
+     * @return A Coord object.
+     */
+    public Coord getCoordinates() {
+<span class="nc" id="L349">        return coordinates;</span>
+    }
+
+    /**
+     * Returns the list of weather descriptions.
+     *
+     * @return A list of WeatherDescription objects.
+     */
+    public ArrayList&lt;WeatherDescription&gt; getWeathers() {
+<span class="fc" id="L358">        return weatherDescriptionList;</span>
+    }
+
+    /**
+     * Returns temperature and pressure details.
+     *
+     * @return A WeatherDetails object.
+     */
+    public WeatherDetails getDetails() {
+<span class="fc" id="L367">        return details;</span>
+    }
+
+    /**
+     * Returns the wind conditions.
+     *
+     * @return A WindDetails object.
+     */
+    public WindDetails getWind() {
+<span class="fc" id="L376">        return wind;</span>
+    }
+
+    /**
+     * Returns cloud cover data.
+     *
+     * @return A Clouds object.
+     */
+<span class="fc" id="L384">    public Clouds getClouds() { return clouds; }</span>
+
+    @SerializedName(&quot;coord&quot;)
+    private final Coord coordinates;
+
+    @SerializedName(&quot;weather&quot;)
+    private final ArrayList&lt;WeatherDescription&gt; weatherDescriptionList;
+
+    @SerializedName(&quot;main&quot;)
+    private final WeatherDetails details;
+
+    @SerializedName(&quot;clouds&quot;)
+    private final Clouds clouds;
+
+    @SerializedName(&quot;wind&quot;)
+    private final WindDetails wind;
+
+
+    @Override
+    public String toString() {
+<span class="fc" id="L404">        return &quot;Weather{&quot; +</span>
+                &quot;coordinates=&quot; + coordinates +
+                &quot;, weatherDescriptionList=&quot; + weatherDescriptionList +
+                &quot;, details=&quot; + details +
+                &quot;, clouds=&quot; + clouds +
+                &quot;, wind=&quot; + wind +
+                '}';
+    }
+
+    /**
+     * Constructs a Weather object from all subcomponents.
+     *
+     * @param coordinates             Geographic coordinates.
+     * @param weatherDescriptionList  List of weather descriptions.
+     * @param details                 Temperature and pressure details.
+     * @param clouds                  Cloud cover information.
+     * @param wind                    Wind details.
+     */
+
+<span class="nc" id="L423">    public Weather(Coord coordinates, ArrayList&lt;WeatherDescription&gt; weatherDescriptionList, WeatherDetails details, Clouds clouds, WindDetails wind) {</span>
+<span class="nc" id="L424">        this.coordinates = coordinates;</span>
+<span class="nc" id="L425">        this.weatherDescriptionList = weatherDescriptionList;</span>
+<span class="nc" id="L426">        this.details = details;</span>
+<span class="nc" id="L427">        this.clouds = clouds;</span>
+<span class="nc" id="L428">        this.wind = wind;</span>
+<span class="nc" id="L429">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.8.202204050719</span>Generated by the Android Gradle plugin 8.2.1</div></body></html>

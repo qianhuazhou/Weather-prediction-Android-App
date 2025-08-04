@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>LoginActivity.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">edu.uiuc.cs427app</a> &gt; <span class="el_source">LoginActivity.java</span></div><h1>LoginActivity.java</h1><pre class="source lang-java linenums">package edu.uiuc.cs427app;
+
+import android.content.Intent;
+import android.os.Bundle;
+import android.text.TextUtils;
+import android.view.View;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.ProgressBar;
+import android.widget.Toast;
+
+import androidx.appcompat.app.AppCompatActivity;
+
+import com.google.firebase.auth.FirebaseAuth;
+
+import edu.uiuc.cs427app.service.AuthProvider;
+
+/**
+ * Activity that handles user login functionality using Firebase Authentication.
+ * &lt;p&gt;
+ * Provides input fields for email and password, along with navigation to a signup screen.
+ * On successful login, the user is redirected to {@link UserLocationsActivity}.
+ */
+<span class="fc" id="L24">public class LoginActivity extends AppCompatActivity {</span>
+
+    private EditText emailInput, passwordInput;
+    private Button loginButton, signupRedirectButton;
+    private ProgressBar progressBar;
+    private FirebaseAuth auth;
+
+    /**
+     * Initializes the login activity, binds UI components, sets up Firebase authentication,
+     * and defines button click behaviors for login and navigation to signup.
+     *
+     * @param savedInstanceState If the activity is being re-initialized after
+     *                           previously being shut down then this Bundle contains
+     *                           the data it most recently supplied. Otherwise, it is null.
+     */
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+<span class="fc" id="L41">        super.onCreate(savedInstanceState);</span>
+<span class="fc" id="L42">        setContentView(R.layout.activity_login);</span>
+
+<span class="fc" id="L44">        auth = AuthProvider.getAuth();</span>
+        // Initialize the database when the application starts
+<span class="fc" id="L46">        DatabaseManager dbManager = DatabaseManager.getInstance(this);</span>
+
+        //linking of xml elements and relevant objects
+<span class="fc" id="L49">        emailInput = findViewById(R.id.email);</span>
+<span class="fc" id="L50">        passwordInput = findViewById(R.id.password);</span>
+<span class="fc" id="L51">        loginButton = findViewById(R.id.loginButton);</span>
+<span class="fc" id="L52">        signupRedirectButton = findViewById(R.id.signupRedirect);</span>
+<span class="fc" id="L53">        progressBar = findViewById(R.id.progressBar);</span>
+        //Enabling clicking of login button
+<span class="fc" id="L55">        loginButton.setOnClickListener(view -&gt; loginUser());</span>
+        //navigation to signing up if user incorrectly is on the login page
+<span class="fc" id="L57">        signupRedirectButton.setOnClickListener(view -&gt; {</span>
+<span class="fc" id="L58">            startActivity(new Intent(LoginActivity.this, SignupActivity.class));</span>
+<span class="fc" id="L59">        });</span>
+<span class="fc" id="L60">    }</span>
+
+    /**
+     * Attempts to sign the user in with the provided email and password using Firebase Authentication.
+     * If fields are empty, shows a warning toast. If login is successful, navigates to
+     * {@link UserLocationsActivity}; otherwise, displays an error message.
+     */
+    private void loginUser() {
+<span class="fc" id="L68">        String email = emailInput.getText().toString().trim();</span>
+<span class="fc" id="L69">        String password = passwordInput.getText().toString().trim();</span>
+
+        //User popup indicating empty field(s)
+<span class="pc bpc" id="L72" title="1 of 4 branches missed.">        if (TextUtils.isEmpty(email) || TextUtils.isEmpty(password)) {</span>
+<span class="fc" id="L73">            Toast.makeText(LoginActivity.this, &quot;All fields are required&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="fc" id="L74">            return;</span>
+        }
+
+<span class="fc" id="L77">        progressBar.setVisibility(View.VISIBLE);</span>
+
+        //sign-in via firebase using provided credentials
+<span class="fc" id="L80">        auth.signInWithEmailAndPassword(email, password)</span>
+<span class="fc" id="L81">                .addOnCompleteListener(task -&gt; {</span>
+<span class="nc" id="L82">                    progressBar.setVisibility(View.GONE);</span>
+<span class="nc bnc" id="L83" title="All 2 branches missed.">                    if (task.isSuccessful()) {</span>
+                        //notify user of login success and proceed to main activity
+                       // Toast.makeText(LoginActivity.this, &quot;Login Successful!&quot;, Toast.LENGTH_SHORT).show();
+<span class="nc" id="L86">                        startActivity(new Intent(LoginActivity.this, UserLocationsActivity.class));</span>
+<span class="nc" id="L87">                        finish();</span>
+                    } else {
+                        //notify user of error in logging in
+<span class="nc" id="L90">                        Toast.makeText(LoginActivity.this, &quot;Login Failed: &quot; + task.getException().getMessage(), Toast.LENGTH_SHORT).show();</span>
+                    }
+<span class="nc" id="L92">                });</span>
+<span class="fc" id="L93">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.8.202204050719</span>Generated by the Android Gradle plugin 8.2.1</div></body></html>

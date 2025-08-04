@@ -1,0 +1,213 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DetailsActivity.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">edu.uiuc.cs427app</a> &gt; <span class="el_source">DetailsActivity.java</span></div><h1>DetailsActivity.java</h1><pre class="source lang-java linenums">package edu.uiuc.cs427app;
+
+import android.content.Intent;
+import android.os.Bundle;
+import android.util.Log;
+import android.view.MenuItem;
+import android.view.View;
+import android.widget.Button;
+import android.widget.ImageView;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.annotation.NonNull;
+import androidx.appcompat.app.AppCompatActivity;
+
+import androidx.core.text.HtmlCompat;
+
+import com.bumptech.glide.Glide;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
+
+import edu.uiuc.cs427app.clients.OpenWeatherWeatherClient;
+import edu.uiuc.cs427app.clients.OpenWeatherWeatherClientProvider;
+import edu.uiuc.cs427app.models.openweather.Weather;
+import edu.uiuc.cs427app.service.AuthProvider;
+import retrofit2.Call;
+import retrofit2.Callback;
+import retrofit2.Response;
+
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.time.ZonedDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.Locale;
+
+
+/**
+ * Activity that displays detailed weather information for a selected location.
+ *
+ * &lt;p&gt;It retrieves weather data from the OpenWeather API based on latitude and longitude
+ * passed through an {@link Intent}, and displays temperature, humidity, pressure,
+ * wind speed, and cloud cover using the OpenWeatherWeatherClient.&lt;/p&gt;
+ */
+<span class="fc" id="L44">public class DetailsActivity extends AppCompatActivity implements View.OnClickListener{</span>
+    private OpenWeatherWeatherClient openWeatherWeatherClient;
+    private FirebaseAuth auth;
+    private FirebaseUser currentUser;
+
+    /**
+     * Initializes the activity, sets up the weather client, retrieves user info,
+     * and populates the weather UI with data fetched from the OpenWeather API.
+     *
+     * @param savedInstanceState If the activity is being re-initialized after
+     *                           previously being shut down then this Bundle contains
+     *                           the data it most recently supplied. Otherwise, it is null.
+     */
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+<span class="fc" id="L59">        super.onCreate(savedInstanceState);</span>
+<span class="fc" id="L60">        setContentView(R.layout.activity_details);</span>
+
+        // Enable the Up (back) arrow
+<span class="pc bpc" id="L63" title="1 of 2 branches missed.">        if (getSupportActionBar() != null) {</span>
+<span class="fc" id="L64">            getSupportActionBar().setDisplayHomeAsUpEnabled(true);</span>
+<span class="fc" id="L65">            getSupportActionBar().setDisplayShowHomeEnabled(true); // Optional</span>
+        }
+
+<span class="fc" id="L68">        auth = AuthProvider.getAuth();</span>
+<span class="fc" id="L69">        currentUser = auth.getCurrentUser();</span>
+
+<span class="fc" id="L71">        openWeatherWeatherClient = OpenWeatherWeatherClientProvider.getClient();</span>
+
+        // Process the Intent payload that has opened this Activity and show the information accordingly
+<span class="fc" id="L74">        String locationName = getIntent().getStringExtra(&quot;locationName&quot;);</span>
+<span class="fc" id="L75">        String welcome = &quot;Welcome to &quot; + locationName;</span>
+
+        // Initializing the GUI elements
+<span class="fc" id="L78">        TextView welcomeMessage = findViewById(R.id.welcomeText);</span>
+<span class="fc" id="L79">        TextView timeInfoText = findViewById(R.id.timeInfo);</span>
+
+<span class="fc" id="L81">        TextView descriptionText = findViewById(R.id.descriptionText);</span>
+<span class="fc" id="L82">        ImageView weatherIconImageView = findViewById(R.id.weatherIcon);</span>
+<span class="fc" id="L83">        TextView temperatureText = findViewById(R.id.temperatureText);</span>
+<span class="fc" id="L84">        TextView realFeelText = findViewById(R.id.realFeelText);</span>
+
+<span class="fc" id="L86">        TextView humidityText = findViewById(R.id.humidityText);</span>
+<span class="fc" id="L87">        TextView pressureText = findViewById(R.id.pressureText);</span>
+<span class="fc" id="L88">        TextView windText = findViewById(R.id.windText);</span>
+<span class="fc" id="L89">        TextView cloudCoverText = findViewById(R.id.cloudCoverText);</span>
+
+<span class="fc" id="L91">        welcomeMessage.setText(welcome);</span>
+
+<span class="fc" id="L93">        Double latitude = getIntent().getDoubleExtra(&quot;latitude&quot;, 0.0);</span>
+<span class="fc" id="L94">        Double longitude = getIntent().getDoubleExtra(&quot;longitude&quot;, 0.0);</span>
+
+        // Get the weather information from a Service that connects to a weather server and show the results
+<span class="fc" id="L97">        openWeatherWeatherClient.getWeather(latitude, longitude, &quot;imperial&quot;).enqueue(new Callback&lt;&gt;() {</span>
+            /**
+             * Called when the weather data is successfully retrieved.
+             * Updates the UI with the current weather details.
+             *
+             * @param call     The Retrofit call to the weather endpoint.
+             * @param response The response containing the {@link Weather} object.
+             */
+            @Override
+            public void onResponse(@NonNull Call&lt;Weather&gt; call, @NonNull Response&lt;Weather&gt; response) {
+<span class="pc bpc" id="L107" title="1 of 4 branches missed.">                if (response.isSuccessful() &amp;&amp; response.body() != null) {</span>
+<span class="fc" id="L108">                    Weather weather = response.body();</span>
+
+<span class="pc bpc" id="L110" title="1 of 2 branches missed.">                    if (weather.getWeathers().isEmpty()) {</span>
+<span class="nc" id="L111">                        Toast.makeText(DetailsActivity.this, &quot;No weather found for location: &quot; + locationName, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L112">                        return;</span>
+                    }
+
+                    //set up time
+<span class="fc" id="L116">                    Instant nowUTC = Instant.now();</span>
+<span class="fc" id="L117">                    ZonedDateTime utcDateTime = nowUTC.atZone(ZoneOffset.UTC);</span>
+<span class="fc" id="L118">                    DateTimeFormatter formatter = DateTimeFormatter.ofPattern(&quot;yyyy-MM-dd HH:mm&quot;, Locale.getDefault());</span>
+<span class="fc" id="L119">                    String currentUTCTime = utcDateTime.format(formatter);</span>
+
+                    // Get data from weather service
+<span class="fc" id="L122">                    String description = weather.getWeathers().get(0).getDescription();</span>
+<span class="fc" id="L123">                    String iconCode = weather.getWeathers().get(0).getIcon(); // e.g., &quot;03d&quot;</span>
+<span class="fc" id="L124">                    String iconUrl = &quot;https://openweathermap.org/img/wn/&quot; + iconCode + &quot;@2x.png&quot;;</span>
+<span class="fc" id="L125">                    Glide.with(DetailsActivity.this)</span>
+<span class="fc" id="L126">                            .load(iconUrl)</span>
+<span class="fc" id="L127">                            .placeholder(R.drawable.ic_weather_placeholder)</span>
+<span class="fc" id="L128">                            .into(weatherIconImageView);</span>
+
+<span class="fc" id="L130">                    int cloudCover = weather.getClouds().getCloudiness();</span>
+<span class="fc" id="L131">                    Double temp = weather.getDetails().getTemp();</span>
+<span class="fc" id="L132">                    Double feel_temp = weather.getDetails().getFeelsLike();</span>
+<span class="fc" id="L133">                    int humidity = weather.getDetails().getHumidity();</span>
+<span class="fc" id="L134">                    int pressure = weather.getDetails().getPressure();</span>
+<span class="fc" id="L135">                    Double windSpeed = weather.getWind().getSpeed();</span>
+
+                    // Update UI with Temperature,Feels like,Humidity,Humidity,Wind speed,Cloud Cover
+<span class="fc" id="L138">                    timeInfoText.setText(currentUTCTime);</span>
+<span class="fc" id="L139">                    descriptionText.setText(description);</span>
+<span class="fc" id="L140">                    temperatureText.setText(HtmlCompat.fromHtml(&quot;Temperature: &lt;b&gt;&quot;+ temp+ &quot;°F&lt;/b&gt;&quot;, HtmlCompat.FROM_HTML_MODE_LEGACY));</span>
+<span class="fc" id="L141">                    realFeelText.setText(HtmlCompat.fromHtml(&quot;Feels like: &lt;b&gt;&quot;+feel_temp+&quot;°F&lt;/b&gt;&quot;, HtmlCompat.FROM_HTML_MODE_LEGACY));</span>
+<span class="fc" id="L142">                    humidityText.setText(HtmlCompat.fromHtml(&quot;Humidity: &lt;b&gt;&quot;+humidity +&quot;%&lt;/b&gt;&quot;, HtmlCompat.FROM_HTML_MODE_LEGACY));</span>
+<span class="fc" id="L143">                    pressureText.setText(HtmlCompat.fromHtml(&quot;Pressure: &lt;b&gt;&quot;+pressure +&quot; hPa&lt;/b&gt;&quot;, HtmlCompat.FROM_HTML_MODE_LEGACY));</span>
+<span class="fc" id="L144">                    windText.setText(HtmlCompat.fromHtml(&quot;Wind speed: &lt;b&gt;&quot;+windSpeed+ &quot; mph&lt;/b&gt;&quot;, HtmlCompat.FROM_HTML_MODE_LEGACY));</span>
+<span class="fc" id="L145">                    cloudCoverText.setText(HtmlCompat.fromHtml(&quot;Cloud Cover: &lt;b&gt;&quot;+cloudCover+ &quot;%&lt;/b&gt;&quot;, HtmlCompat.FROM_HTML_MODE_LEGACY));</span>
+<span class="fc" id="L146">                    Log.d(this.getClass().getName(), weather.toString());</span>
+<span class="fc" id="L147">                } else {</span>
+<span class="fc" id="L148">                    Log.d(this.getClass().getName(), &quot;Got HTTP status code: &quot; + response.code() + &quot; with message: &quot; + response.body());</span>
+<span class="fc" id="L149">                    Toast.makeText(DetailsActivity.this, response.code() + &quot; error retrieving weather for location: &quot; + locationName + &quot;. Error: &quot; + response.body(), Toast.LENGTH_LONG).show();</span>
+                }
+<span class="fc" id="L151">            }</span>
+
+            /**
+             * Called when the weather data retrieval fails.
+             * Shows an error message to the user.
+             *
+             * @param call The Retrofit call to the weather endpoint.
+             * @param t    The cause of the failure.
+             */
+            @Override
+            public void onFailure(@NonNull Call&lt;Weather&gt; call, @NonNull Throwable t) {
+<span class="nc" id="L162">                Log.d(this.getClass().getName(), &quot;Got failure: &quot; + t.getMessage());</span>
+<span class="nc" id="L163">                Toast.makeText(DetailsActivity.this, &quot;Error retrieving weather for location: &quot; + locationName + &quot;. Error: &quot; + t.getMessage(), Toast.LENGTH_LONG).show();</span>
+<span class="nc" id="L164">            }</span>
+        });
+
+        // Weather Insights Button - passing all weather details to WeatherInsightsActivity
+<span class="fc" id="L168">        Button btnWeatherInsights = findViewById(R.id.btnWeatherInsights);</span>
+<span class="fc" id="L169">        btnWeatherInsights.setOnClickListener(v -&gt; {</span>
+<span class="nc" id="L170">            Intent intent = new Intent(DetailsActivity.this, WeatherInsightsActivity.class);</span>
+            // Pass as many details as you have available (from updated UI TextViews)
+<span class="nc" id="L172">            intent.putExtra(&quot;locationName&quot;, getIntent().getStringExtra(&quot;locationName&quot;));</span>
+<span class="nc" id="L173">            intent.putExtra(&quot;timeInfo&quot;, timeInfoText.getText().toString());</span>
+<span class="nc" id="L174">            intent.putExtra(&quot;description&quot;, descriptionText.getText().toString());</span>
+<span class="nc" id="L175">            intent.putExtra(&quot;temperature&quot;, temperatureText.getText().toString());</span>
+<span class="nc" id="L176">            intent.putExtra(&quot;humidity&quot;, humidityText.getText().toString());</span>
+<span class="nc" id="L177">            intent.putExtra(&quot;pressure&quot;, pressureText.getText().toString());</span>
+<span class="nc" id="L178">            intent.putExtra(&quot;wind&quot;, windText.getText().toString());</span>
+<span class="nc" id="L179">            intent.putExtra(&quot;cloudCover&quot;, cloudCoverText.getText().toString());</span>
+<span class="nc" id="L180">            intent.putExtra(&quot;realfeel&quot;, realFeelText.getText().toString());</span>
+<span class="nc" id="L181">            startActivity(intent);</span>
+<span class="nc" id="L182">        });</span>
+
+<span class="fc" id="L184">    }</span>
+
+    /**
+     * Handles click events on views in this activity.
+     * Currently unused but required by {@link View.OnClickListener}.
+     *
+     * @param view The clicked view.
+     */
+    @Override
+    public void onClick(View view) {
+
+<span class="nc" id="L195">    }</span>
+
+    /**
+     * Handles the up/back navigation when the back arrow in the action bar is clicked.
+     *
+     * @param item The selected menu item.
+     * @return true if the item was handled; false otherwise.
+     */
+    @Override
+    public boolean onOptionsItemSelected(@NonNull MenuItem item) {
+<span class="nc bnc" id="L205" title="All 2 branches missed.">        if (item.getItemId() == android.R.id.home) {</span>
+<span class="nc" id="L206">            onBackPressed(); // Navigate back when the up arrow is pressed</span>
+<span class="nc" id="L207">            return true;</span>
+        }
+<span class="nc" id="L209">        return super.onOptionsItemSelected(item);</span>
+    }
+}
+
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.8.202204050719</span>Generated by the Android Gradle plugin 8.2.1</div></body></html>

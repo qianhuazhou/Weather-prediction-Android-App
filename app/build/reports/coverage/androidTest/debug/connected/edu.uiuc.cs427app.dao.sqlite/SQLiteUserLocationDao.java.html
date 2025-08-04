@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SQLiteUserLocationDao.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">edu.uiuc.cs427app.dao.sqlite</a> &gt; <span class="el_source">SQLiteUserLocationDao.java</span></div><h1>SQLiteUserLocationDao.java</h1><pre class="source lang-java linenums">package edu.uiuc.cs427app.dao.sqlite;
+
+import android.content.ContentValues;
+import android.database.Cursor;
+import android.database.sqlite.SQLiteDatabase;
+import android.util.Log;
+
+import edu.uiuc.cs427app.MyDatabaseHelper;
+import edu.uiuc.cs427app.dao.UserLocationDao;
+import edu.uiuc.cs427app.models.openweather.Location;
+
+import java.util.HashSet;
+import java.util.Set;
+
+/**
+ * A DAO that allows performing User Location CRUD operations
+ */
+public class SQLiteUserLocationDao implements UserLocationDao {
+    private final SQLiteDatabase db;
+
+    /**
+     * Constructor
+     * @param dbHelper
+     */
+<span class="fc" id="L25">    public SQLiteUserLocationDao(MyDatabaseHelper dbHelper) {</span>
+<span class="fc" id="L26">        this.db = dbHelper.getWritableDatabase();</span>
+<span class="fc" id="L27">    }</span>
+
+    /**
+     * Adds a Location for the given userId
+     * @param userId
+     * @param location
+     */
+    @Override
+    public void insert(String userId, Location location) {
+<span class="fc" id="L36">        Log.d(this.getClass().getName(), &quot;Inserting location: &quot; + location + &quot; for user: &quot; + userId);</span>
+<span class="fc" id="L37">        ContentValues values = new ContentValues();</span>
+<span class="fc" id="L38">        values.put(MyDatabaseHelper.COLUMN_CITY_USER_ID, userId);</span>
+<span class="fc" id="L39">        values.put(MyDatabaseHelper.COLUMN_CITY_NAME, location.getName());</span>
+<span class="fc" id="L40">        values.put(MyDatabaseHelper.COLUMN_CITY_STATE, location.getState());</span>
+<span class="fc" id="L41">        values.put(MyDatabaseHelper.COLUMN_CITY_COUNTRY, location.getCountry());</span>
+<span class="fc" id="L42">        values.put(MyDatabaseHelper.COLUMN_CITY_LATITUDE, location.getLatitude());</span>
+<span class="fc" id="L43">        values.put(MyDatabaseHelper.COLUMN_CITY_LONGITUDE, location.getLongitude());</span>
+<span class="fc" id="L44">        db.insert(MyDatabaseHelper.TABLE_USER_CITIES, null, values);</span>
+<span class="fc" id="L45">    }</span>
+
+    /**
+     * Deletes a location for the given userId
+     * @param userId
+     * @param location
+     */
+    @Override
+    public void delete(String userId, Location location) {
+<span class="fc" id="L54">        Log.d(this.getClass().getName(), &quot;Deleting location: &quot; + location + &quot; for user: &quot; + userId);</span>
+        String query;
+        String[] queryArgs;
+<span class="pc bpc" id="L57" title="1 of 2 branches missed.">        if (location.getState() != null) {</span>
+<span class="fc" id="L58">            query = MyDatabaseHelper.COLUMN_CITY_USER_ID</span>
+                    + &quot; = ? AND &quot; + MyDatabaseHelper.COLUMN_CITY_NAME
+                    + &quot; = ? AND &quot; + MyDatabaseHelper.COLUMN_CITY_STATE
+                    + &quot; = ? AND &quot; + MyDatabaseHelper.COLUMN_CITY_COUNTRY
+                    + &quot; = ? AND &quot; + MyDatabaseHelper.COLUMN_CITY_LATITUDE
+                    + &quot; = ? AND &quot; + MyDatabaseHelper.COLUMN_CITY_LONGITUDE + &quot; = ?&quot;;
+<span class="fc" id="L64">            queryArgs = new String[]{</span>
+                    userId,
+<span class="fc" id="L66">                    location.getName(),</span>
+<span class="fc" id="L67">                    location.getState(),</span>
+<span class="fc" id="L68">                    location.getCountry(),</span>
+<span class="fc" id="L69">                    String.valueOf(location.getLatitude()),</span>
+<span class="fc" id="L70">                    String.valueOf(location.getLongitude())</span>
+            };
+        } else {
+            // if state is null, ? will convert it string, so we omit it
+<span class="nc" id="L74">            query = MyDatabaseHelper.COLUMN_CITY_USER_ID</span>
+                    + &quot; = ? AND &quot; + MyDatabaseHelper.COLUMN_CITY_NAME
+                    + &quot; = ? AND &quot; + MyDatabaseHelper.COLUMN_CITY_COUNTRY
+                    + &quot; = ? AND &quot; + MyDatabaseHelper.COLUMN_CITY_LATITUDE
+                    + &quot; = ? AND &quot; + MyDatabaseHelper.COLUMN_CITY_LONGITUDE + &quot; = ?&quot;;
+<span class="nc" id="L79">            queryArgs = new String[]{</span>
+                    userId,
+<span class="nc" id="L81">                    location.getName(),</span>
+<span class="nc" id="L82">                    location.getCountry(),</span>
+<span class="nc" id="L83">                    String.valueOf(location.getLatitude()),</span>
+<span class="nc" id="L84">                    String.valueOf(location.getLongitude())</span>
+            };
+        }
+
+<span class="fc" id="L88">        int deleted = db.delete(MyDatabaseHelper.TABLE_USER_CITIES, query, queryArgs);</span>
+<span class="fc" id="L89">        Log.d(this.getClass().getName(), &quot;Deleted &quot; + deleted + &quot; rows&quot;);</span>
+<span class="fc" id="L90">    }</span>
+
+    /**
+     * Gets all locations for the given userId
+     * @param userId
+     * @return
+     */
+    @Override
+    public Set&lt;Location&gt; getByUserId(String userId) {
+<span class="fc" id="L99">        Set&lt;Location&gt; locations = new HashSet&lt;&gt;();</span>
+<span class="fc" id="L100">        Cursor cursor = db.query(</span>
+                MyDatabaseHelper.TABLE_USER_CITIES,
+                new String[]{
+                        MyDatabaseHelper.COLUMN_CITY_NAME,
+                        MyDatabaseHelper.COLUMN_CITY_STATE,
+                        MyDatabaseHelper.COLUMN_CITY_COUNTRY,
+                        MyDatabaseHelper.COLUMN_CITY_LATITUDE,
+                        MyDatabaseHelper.COLUMN_CITY_LONGITUDE,
+                },
+                MyDatabaseHelper.COLUMN_CITY_USER_ID + &quot; = ?&quot;,
+                new String[]{userId},
+                null,
+                null,
+                null
+        );
+
+<span class="pc bpc" id="L116" title="1 of 2 branches missed.">        if (cursor != null) {</span>
+<span class="fc bfc" id="L117" title="All 2 branches covered.">            while (cursor.moveToNext()) {</span>
+<span class="fc" id="L118">                String name = cursor.getString(cursor.getColumnIndexOrThrow(MyDatabaseHelper.COLUMN_CITY_NAME));</span>
+<span class="fc" id="L119">                String state = cursor.getString(cursor.getColumnIndexOrThrow(MyDatabaseHelper.COLUMN_CITY_STATE));</span>
+<span class="fc" id="L120">                String country = cursor.getString(cursor.getColumnIndexOrThrow(MyDatabaseHelper.COLUMN_CITY_COUNTRY));</span>
+<span class="fc" id="L121">                double latitude = cursor.getDouble(cursor.getColumnIndexOrThrow(MyDatabaseHelper.COLUMN_CITY_LATITUDE));</span>
+<span class="fc" id="L122">                double longitude = cursor.getDouble(cursor.getColumnIndexOrThrow(MyDatabaseHelper.COLUMN_CITY_LONGITUDE));</span>
+<span class="fc" id="L123">                locations.add(new Location(name, state, country, latitude, longitude));</span>
+<span class="fc" id="L124">            }</span>
+<span class="fc" id="L125">            cursor.close();</span>
+        }
+
+<span class="fc" id="L128">        Log.d(this.getClass().getName(), &quot;Retrieved locations: &quot; + locations + &quot; for user: &quot; + userId);</span>
+<span class="fc" id="L129">        return locations;</span>
+    }
+
+    /**
+     * Deletes all cities for the given userId
+     * @param userId
+     */
+    @Override
+    public void deleteAllByUserId(String userId) {
+<span class="nc" id="L138">        db.delete(MyDatabaseHelper.TABLE_USER_CITIES,</span>
+                MyDatabaseHelper.COLUMN_CITY_USER_ID + &quot; = ?&quot;,
+<span class="nc" id="L140">                new String[]{String.valueOf(userId)});</span>
+<span class="nc" id="L141">    }</span>
+
+    /**
+     * Closes the database connection.
+     */
+    public void close() {
+<span class="nc" id="L147">        db.close();</span>
+<span class="nc" id="L148">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.8.202204050719</span>Generated by the Android Gradle plugin 8.2.1</div></body></html>
